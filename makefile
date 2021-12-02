@@ -49,4 +49,16 @@ package: all
 changelog:
 	$(call create_changelog)
 
-.PHONY: all clean changelog install package
+doc:
+	$(eval ODLFILES += odl/phonebook.odl)
+	$(eval ODLFILES += odl/phonebook_definition.odl)
+	$(eval ODLFILES += odl/contact_email.odl)
+	$(eval ODLFILES += odl/contact_phone.odl)
+	$(eval ODLFILES += odl/phonebook_mibs.odl)
+
+	mkdir -p output/xml
+	mkdir -p output/html
+	amxo-cg -Gxml,output/xml/$(COMPONENT).xml $(or $(ODLFILES), "")
+	amxo-xml-to -x html -o output-dir=output/html -o title="$(COMPONENT)" -o version=$(VERSION) -o sub-title="Datamodel reference" output/xml/*.xml
+
+.PHONY: all clean changelog install package doc
