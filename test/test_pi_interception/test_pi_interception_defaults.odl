@@ -1,0 +1,22 @@
+%populate {
+   object PacketInterception {
+        parameter Enable = 1;
+
+        object Condition {
+            instance add(Alias=cond-test1) {
+                parameter IPVersion = 4;
+                parameter SourceIP = "192.168.1.1";
+                parameter Protocol = "UDP";
+                parameter DestPort = "53";
+                parameter ConnectionState = "NEW";
+            }
+
+            instance add(Alias=cond-test2) {
+                parameter IPVersion = 6;
+                parameter Protocol = "TCP";
+                parameter DestPort = "34";
+                parameter ConnectionState = "INVALID";
+            }
+        }
+   }
+}

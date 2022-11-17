@@ -1,0 +1,235 @@
+/****************************************************************************
+**
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+**
+** Redistribution and use in source and binary forms, with or
+** without modification, are permitted provided that the following
+** conditions are met:
+**
+** 1. Redistributions of source code must retain the above copyright
+** notice, this list of conditions and the following disclaimer.
+**
+** 2. Redistributions in binary form must reproduce the above
+** copyright notice, this list of conditions and the following
+** disclaimer in the documentation and/or other materials provided
+** with the distribution.
+**
+** Subject to the terms and conditions of this license, each
+** copyright holder and contributor hereby grants to those receiving
+** rights under this license a perpetual, worldwide, non-exclusive,
+** no-charge, royalty-free, irrevocable (except for failure to
+** satisfy the conditions of this license) patent license to make,
+** have made, use, offer to sell, sell, import, and otherwise
+** transfer this software, where such license applies only to those
+** patent claims, already acquired or hereafter acquired, licensable
+** by such copyright holder or contributor that are necessarily
+** infringed by:
+**
+** (a) their Contribution(s) (the licensed copyrights of copyright
+** holders and non-copyrightable additions of contributors, in
+** source or binary form) alone; or
+**
+** (b) combination of their Contribution(s) with the work of
+** authorship to which such Contribution(s) was added by such
+** copyright holder or contributor, if, at the time the Contribution
+** is added, such addition causes such combination to be necessarily
+** infringed. The patent license shall not apply to any other
+** combinations which include the Contribution.
+**
+** Except as expressly stated above, no rights or licenses from any
+** copyright holder or contributor is granted under this license,
+** whether expressly, by implication, estoppel or otherwise.
+**
+** DISCLAIMER
+**
+** THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+** CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+** INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+** MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+** DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR
+** CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+** SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+** LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF
+** USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+** AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+** LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+** ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+** POSSIBILITY OF SUCH DAMAGE.
+**
+****************************************************************************/
+
+%define {
+    select PacketInterception.Condition {
+        on action destroy call cond_instance_cleanup;
+
+        /**
+        * A non-volatile unique key used to reference this instance.
+        * @version 1.0
+        */
+        %persistent %unique %key string Alias {
+            on action validate call check_maximum_length 64;
+        }
+
+        /**
+        * Source MAC address. An empty string indicates this criterion is not used for matching.
+        *
+        * @version 1.0
+        */
+        %persistent string SourceMAC {
+            on action validate call is_valid_macaddr;
+            default "";
+        }
+
+        /**
+        * IP Protocol Version (e.g. 4 for IPv4 and 6 for IPv6).
+        * A value of -1 indicates this criterion is not used for matching.
+        *
+        * @version 1.0
+        */
+        %persistent int32 IPVersion {
+            on action validate call check_enum [ -1, 4, 6 ];
+            default -1;
+        }
+
+        /**
+        * Source IP address, optionally with a specified netmask.
+        * If you specify IPv4 addresses, the ipversion has to be set to 4. 
+        * If you specify IPv6 addresses, the ipversion has to be set to 6. 
+        * If empty no source IP address will be checked.
+        *
+        * @version 1.0
+        */
+        %persistent string SourceIP {
+            on action validate call cond_check_IP;
+            default "";
+        }
+
+        /**
+        * Destination IP address, optionally with a specified netmask.
+        * If you specify IPv4 addresses, the ipversion has to be set to 4. 
+        * If you specify IPv6 addresses, the ipversion has to be set to 6. 
+        * If empty no destination IP address will be checked.
+        *
+        * @version 1.0
+        */
+        %persistent string DestIP {
+            on action validate call cond_check_IP;
+            default "";
+        }
+
+        /**
+        * Comma separated list of IP protocols.
+        * Each protocol should be a numeric value or a valid protocol string. 
+        * Up to 4 protocols can be specified.
+        * If empty no protocols will be checked.
+        *
+        * @version 1.0
+        */
+        %persistent csv_string Protocol {
+            on action validate call cond_list_check_protocol;
+            default "";
+        }
+
+        /**
+        * Comma seperated list of source ports. 
+        * Each port should be a numeric value. 
+        * Up to 15 ports can be specified.
+        * If empty no source ports will be checked. 
+        *
+        * @version 1.0
+        */
+        %persistent csv_string SourcePort {
+            on action validate call cond_list_check_port;
+            default "";
+        }
+
+        /**
+        * Comma seperated list of destination ports. 
+        * Each port should all a numeric value. 
+        * Up to 15 ports can be specified.
+        * If empty no destination ports will be checked. 
+        *
+        * @version 1.0
+        */
+        %persistent csv_string DestPort {
+            on action validate call cond_list_check_port;
+            default "";
+        }
+
+        /**
+        * Comma seperated list of connection states.
+        * Allowed csv string values: INVALID, NEW, RELATED, ESTABLISHED, UNTRACKED, SNAT, DNAT
+        *
+        * @version 1.0
+        */
+        %persistent csv_string ConnectionState {
+            on action validate call cond_list_check_connstate;
+            default "";
+        }
+
+        /**
+        * Maximum initial number of packets to match. 
+        * This number gets recharged by one every time the limit specified above is not reached, up to this number.
+        *
+        * @version 1.0
+        */
+        %persistent uint32 LimitBurst;
+
+        /**	
+        * Maximum average matching rate. 
+        * A value of -1 means this criteria is not used;
+        *
+        * @version 1.0
+        */
+        %persistent uint32 LimitRate;
+
+        /**	
+        * Period on which to check the LimitRate. 
+        * It can be per second, per minute, per hour or per day.
+        * This value can not be empty if LimitRate is set.
+        *
+        * @version 1.0
+        */
+        %persistent string LimitRatePeriod {
+            on action validate call check_enum [ "", "second", "minute", "hour", "day" ];
+            default "";
+        }
+
+        /**
+        * Matches packet with the specified skb mark (and optional mask).
+        *
+        * @version 1.0
+        */
+        %persistent string Mark;
+
+        /**
+        * TCP flags to match. 
+        * Only used if protocol includes '6'. 
+        * The first argument mask is the flags which we should examine, written as a comma-separated list, 
+        * The second argument comp is a comma-separated list of flags which must be set 
+        * The two arguments should be seperated by a space. 
+        *
+        * Possible flags are: 
+        * SYN, ACK, FIN and RST 
+        *
+        * e.g. SYN,ACK,FIN,RST SYN 
+        * matches packets with the SYN flag set, and the ACK, FIN and RST flags unset.  
+        *
+        * @version 1.0
+        */
+        %persistent string TCPFlags;
+    }
+}
+
+%populate {
+    on event "app:start" call cond_start;
+    on event "app:stop" call cond_stop;
+
+    on event "dm:object-changed" call cond_changed
+        filter 'path matches "PacketInterception\.Condition\.[0-9]+\.$"';
+
+    on event "dm:instance-added" call cond_added
+        filter 'path matches "PacketInterception\.Condition\.$"';
+}

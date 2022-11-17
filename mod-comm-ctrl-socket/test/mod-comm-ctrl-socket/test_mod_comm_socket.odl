@@ -1,0 +1,11 @@
+%define {
+    object CommConfig {
+    }
+}
+
+%populate {
+   object CommConfig {
+       extend with mib socket;
+       parameter URI = "/tmp/test";
+   }
+}

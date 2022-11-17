@@ -1,6 +1,5 @@
-my-new-component (0.0.0) unstable; urgency=medium
+packet-interception (0.0.0) unstable; urgency=medium
 
   * Initial release
 
- -- DE HERDT peter <peter.deherdt01@gmail.com>  Sat, 19 Oct 2019 16:29:17 +0100
- 
+ -- Marten Barrett <marten.barrett@softathome.com>  Tue, 15 Nov 2022 10:45:57 +0000

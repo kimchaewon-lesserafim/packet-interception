@@ -28,7 +28,7 @@ CC_PARTS = $(subst -, ,$(CC))
 CC_NAME = $(word $(words $(CC_PARTS)),$(CC_PARTS))
 
 # Target
-COMPONENT = my-new-component
+COMPONENT = packet-interception
 
 # install directories
 PREFIX ?= /usr/
@@ -37,5 +37,8 @@ BINDIR ?= $(PREFIX)bin
 INCLUDEDIR ?= $(PREFIX)include
 INITDIR ?= /etc/init.d
 ACLDIR ?= /etc/acl
-DOCDIR ?= $(PREFIX)share/doc/my-new-component
+DOCDIR ?= $(PREFIX)share/doc/packet-interception
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
+
+# default config options
+CONFIG_SAH_AMX_PACKET_INTERCEPTION_ORDER ?= 50

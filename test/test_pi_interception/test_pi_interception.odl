@@ -1,0 +1,34 @@
+%config {
+    include-dirs = [
+        "../../odl/",
+        "."
+    ];
+
+    iptables_chains = {
+        INPUT = INPUT_INTERCEPT,
+        INPUT6 = INPUT6_INTERCEPT,
+        OUTPUT = OUTPUT_INTERCEPT,
+        OUTPUT6 = OUTPUT6_INTERCEPT,
+        FORWARD = FORWARD_INTERCEPT,
+        FORWARD6 = FORWARD6_INTERCEPT,
+        SKIPLOG = INTERCEPT_SKIPLOG,
+        SKIPLOG6 = INTERCEPT6_SKIPLOG
+    };
+
+    iptables_tables = {
+        interception = mangle,
+        skiplog = "filter"
+    };
+
+    netfilter_queue = {
+        queue_number_min = 2,
+        queue_number_max = 20
+    };
+
+    defaults_file = "test_pi_interception_defaults.odl";
+
+}
+
+#include "mod_sahtrace.odl";
+
+include "../../odl/packet-interception_definition.odl";
