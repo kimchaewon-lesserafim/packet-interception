@@ -7,3 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## Release v0.0.1 - 2022-11-17(12:33:08 +0000)
+
+### Other
+
+- Improve amx template
+- [Packet Interception] Create the new Packet Interception component
+
