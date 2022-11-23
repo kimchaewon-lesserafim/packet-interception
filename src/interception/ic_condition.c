@@ -281,7 +281,7 @@ static bool ic_condition_activate(ic_condition_t* ic_cond) {
     bool res = false;
     bool enabled = amxd_object_get_value(bool, ic_cond->common.object, "Enable", NULL);
 
-    if(enabled && (ic_cond->config->common.status == INTERCEPTION_ENABLED)) {
+    if(enabled && (ic_cond->config->common.status == INTERCEPTION_ENABLED) && packetinterception_get_enable()) {
         if(ic_cond->common.status != INTERCEPTION_ENABLED) {
 
             if(!ic_cond->condition) {
@@ -344,6 +344,41 @@ static bool ic_condition_deactivate(ic_condition_t* ic_cond) {
         SAH_TRACEZ_INFO(ME, "Condition [%s] already inactive, continue", OBJECT_NAME(ic_cond->common.object));
     }
     return true;
+}
+
+void ic_condition_activate_deactivate_all(bool activate) {
+    ic_condition_t* ic_cond = NULL;
+
+    amxc_llist_for_each(it, &bypass_cond_llist) {
+        ic_cond = amxc_llist_it_get_data(it, ic_condition_t, it);
+
+        if(ic_cond == NULL) {
+            continue;
+        }
+
+        if(activate) {
+            ic_condition_activate(ic_cond);
+        } else {
+            ic_condition_deactivate(ic_cond);
+        }
+    }
+
+    amxc_llist_for_each(it, &ic_cond_llist) {
+        ic_cond = amxc_llist_it_get_data(it, ic_condition_t, it);
+
+        if(ic_cond == NULL) {
+            continue;
+        }
+
+        if(activate) {
+            ic_condition_activate(ic_cond);
+        } else {
+            ic_condition_deactivate(ic_cond);
+        }
+    }
+    if(fw_apply() != 0) {
+        SAH_TRACEZ_WARNING(ME, "fw_apply failed");
+    }
 }
 
 static void ic_condition_implement_changes_list(amxc_llist_t* llist) {

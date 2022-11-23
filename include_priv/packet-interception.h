@@ -92,7 +92,11 @@ typedef struct {
 } common_t;
 
 int _packetinterception_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
+void _packetinterception_enabled_changed(UNUSED const char* const sig_name,
+                                         const amxc_var_t* const data,
+                                         UNUSED void* const priv);
 
+bool packetinterception_get_enable(void);
 amxd_dm_t* PRIVATE packetinterception_get_dm(void);
 amxo_parser_t* PRIVATE packetinterception_get_parser(void);
 uint32_t packetinterception_get_qnum_min(void);

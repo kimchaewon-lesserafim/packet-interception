@@ -96,6 +96,7 @@ ic_condition_t* ic_condition_find_by_qnum(uint32_t qnum);
 
 bool ic_condition_implement_changes(void);
 void ic_condition_implement_changes_defer(void);
+void ic_condition_activate_deactivate_all(bool activate);
 
 bool ic_condition_condition_changed(condition_t* condition, flags_t flag);
 void ic_condition_config_deleted(interception_config_t* config);

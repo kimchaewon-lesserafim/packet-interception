@@ -73,6 +73,8 @@ typedef struct {
     uint32_t nr_of_packets_received;    // The number of packets that were received
     uint32_t nr_of_packets_handled;     // The number of packets that were handled
     uint32_t nr_of_packets_timedout;    // The number of packets that timed out.
+    uint32_t nr_of_packets_accepted;    // The number of accepted packets
+    uint32_t nr_of_packets_dropped;     // The number of dropped packets.
     uint32_t min_response_time;         // minimum response time, specified in ms
     uint32_t max_response_time;         // maximum response time, specified in ms
     uint32_t avg_response_time;         // average response time, specified in ms
@@ -94,6 +96,7 @@ void packet_handler_packet_cb(nfqueue_t* nfqueue, nfqueue_packet_data_t* packet,
 
 bool packet_handler_activate(packet_handler_t* handler);
 bool packet_handler_deactivate(packet_handler_t* handler);
+void packet_handler_activate_deactivate_all(bool activate);
 
 packet_handler_t* packet_handler_find(const char* name);
 

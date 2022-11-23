@@ -110,7 +110,7 @@ static void packet_info_delete(packet_info_t* info) {
     free(info);
 }
 
-static void packet_info_calculate_stats(packet_handler_t* handler, packet_info_t* info) {
+static void packet_info_calculate_time_stats(packet_handler_t* handler, packet_info_t* info) {
     struct timeval now;
     struct timeval difference;
     uint32_t response_time = 0;
@@ -133,10 +133,22 @@ static void packet_info_calculate_stats(packet_handler_t* handler, packet_info_t
     }
 
     stats->avg_response_time = ((stats->avg_response_time * stats->nr_of_packets_handled) + response_time) / (stats->nr_of_packets_handled + 1);
-    stats->nr_of_packets_handled++;
 
 exit:
     return;
+}
+
+static void packet_info_update_verdict_stats(packet_handler_t* handler, packet_verdict_t* verdict) {
+    switch(verdict->verdict) {
+    case NF_ACCEPT:
+        handler->stats.nr_of_packets_accepted++;
+        break;
+    case NF_DROP:
+        handler->stats.nr_of_packets_dropped++;
+        break;
+    default:
+        break;
+    }
 }
 
 static bool packet_info_timedout(packet_handler_t* handler, packet_info_t* info) {
@@ -196,6 +208,7 @@ static bool packet_handler_judge_packet(nfqueue_t* nfqueue, packet_info_t* info,
 
 static void packet_handler_judge_packet_default(packet_handler_t* handler, nfqueue_t* nfqueue, packet_info_t* info, uint32_t nr_of_packets) {
     packet_handler_judge_packet(nfqueue, info, &handler->default_verdict, nr_of_packets);
+    packet_info_update_verdict_stats(handler, &handler->default_verdict);
 
     packet_info_delete(info);
 }
@@ -228,7 +241,9 @@ bool packet_handler_verdict_cb(packet_handler_t* handler, nfqueue_t* nfqueue, pa
 
     //TODO we should actually save verdict instead of applying it directly
     packet_handler_judge_packet(nfqueue, info, verdict, nr_of_packets);
-    packet_info_calculate_stats(handler, info);
+    packet_info_calculate_time_stats(handler, info);
+    packet_info_update_verdict_stats(handler, verdict);
+    handler->stats.nr_of_packets_handled++;
     packet_info_delete(info);
 
     if(amxc_llist_is_empty(&handler->packets_llist)) {
@@ -360,7 +375,7 @@ bool packet_handler_activate(packet_handler_t* handler) {
 
     when_null(handler, exit);
 
-    if(enabled) {
+    if(enabled && packetinterception_get_enable()) {
         if(handler->common.status != INTERCEPTION_ENABLED) {
             set_status(&handler->common, INTERCEPTION_ENABLED);
 
@@ -390,6 +405,23 @@ exit:
     return true;
 }
 
+void packet_handler_activate_deactivate_all(bool activate) {
+    packet_handler_t* handler = NULL;
+
+    amxc_llist_for_each(it, &handler_llist) {
+        handler = amxc_llist_it_get_data(it, packet_handler_t, it);
+        if(!handler) {
+            continue;
+        }
+
+        if(activate) {
+            packet_handler_activate(handler);
+        } else {
+            packet_handler_deactivate(handler);
+        }
+    }
+}
+
 packet_handler_t* packet_handler_find(const char* name) {
     packet_handler_t* handler = NULL;
 
@@ -397,7 +429,7 @@ packet_handler_t* packet_handler_find(const char* name) {
 
     amxc_llist_for_each(it, &handler_llist) {
         handler = amxc_llist_it_get_data(it, packet_handler_t, it);
-        if(strcmp(name, OBJECT_NAME(handler->common.object)) == 0) {
+        if(handler && (strcmp(name, OBJECT_NAME(handler->common.object)) == 0)) {
             return handler;
         }
     }

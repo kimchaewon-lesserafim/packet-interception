@@ -81,6 +81,7 @@ bool comm_config_send_packet(ic_condition_t* ic_cond, packet_id_t* packet, packe
 
 bool comm_config_activate(communication_config_t* config);
 bool comm_config_deactivate(communication_config_t* config);
+void comm_config_activate_deactivate_all(bool activate);
 
 communication_config_t* comm_config_find(const char* name);
 

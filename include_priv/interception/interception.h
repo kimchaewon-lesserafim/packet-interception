@@ -83,11 +83,11 @@ typedef struct  {
 } interception_config_t;
 
 char* interception_config_get_chain_name(interception_config_t* config, bool ipv4, bool reverse);
-
 bool interception_config_get_interface(interception_config_t* config, const char* interface, bool source);
 
 interception_config_t* interception_config_create(amxd_object_t* object);
 
+void interception_config_activate_deactivate_all(bool activate);
 bool interception_config_implement_changes(void);
 
 #endif // __INTERCEPTION_H__

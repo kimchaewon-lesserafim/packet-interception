@@ -335,7 +335,7 @@ static bool interception_config_activate(interception_config_t* config) {
     bool res = false;
     bool enabled = amxd_object_get_value(bool, config->common.object, "Enable", NULL);
 
-    if(enabled) {
+    if(enabled && packetinterception_get_enable()) {
         if(config->common.status != INTERCEPTION_ENABLED) {
             //TODO determine whether reverse chain should be created
 
@@ -389,6 +389,27 @@ static bool interception_config_deactivate(interception_config_t* config) {
         SAH_TRACEZ_INFO(ME, "Interception [%s] already inactive, continue", OBJECT_NAME(config->common.object));
     }
     return true;
+}
+
+void interception_config_activate_deactivate_all(bool activate) {
+    interception_config_t* config = NULL;
+
+    amxc_llist_for_each(it, &config_llist) {
+        config = amxc_llist_it_get_data(it, interception_config_t, it);
+
+        if(config == NULL) {
+            continue;
+        }
+
+        if(activate) {
+            interception_config_activate(config);
+        } else {
+            interception_config_deactivate(config);
+        }
+    }
+    if(fw_apply() != 0) {
+        SAH_TRACEZ_WARNING(ME, "fw_apply failed");
+    }
 }
 
 bool interception_config_implement_changes(void) {

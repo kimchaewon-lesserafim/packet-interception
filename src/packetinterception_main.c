@@ -68,11 +68,15 @@
 #include "packet-interception.h"
 #include "netmodel/client.h"
 #include "amxo/amxo_mibs.h"
+#include "interception/interception.h"
+#include "packet-handler/packet-handler.h"
+#include "comm-config/comm-config.h"
 
 #define ME "packet-interception"
 
 typedef struct {
     common_t common;
+    bool enable;
     amxd_dm_t* dm;
     amxo_parser_t* parser;
     uint32_t qnum_min;
@@ -81,6 +85,27 @@ typedef struct {
 } packetinterception_app_t;
 
 static packetinterception_app_t app;
+
+void _packetinterception_enabled_changed(UNUSED const char* const sig_name,
+                                         const amxc_var_t* const data,
+                                         UNUSED void* const priv) {
+    app.enable = GETP_BOOL(data, "parameters.Enable.to");
+
+    if(app.enable == false) {
+        set_status(&app.common, INTERCEPTION_DISABLED);
+    } else {
+        set_status(&app.common, INTERCEPTION_ENABLED);
+    }
+
+    interception_config_activate_deactivate_all(app.enable);
+    ic_condition_activate_deactivate_all(app.enable);
+    packet_handler_activate_deactivate_all(app.enable);
+    comm_config_activate_deactivate_all(app.enable);
+}
+
+bool packetinterception_get_enable(void) {
+    return app.enable;
+}
 
 amxd_dm_t* PRIVATE packetinterception_get_dm(void) {
     return app.dm;
@@ -151,7 +176,6 @@ static void packetinterception_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     app.qnum_max = GETP_UINT32(netfilter_queue, "queue_number_max");
     app.skiplog_mark = GETP_UINT32(conntrack, "skiplog_mark");
     app.common.object = amxd_dm_findf(dm, "PacketInterception");
-    set_status(&app.common, INTERCEPTION_ENABLED);
 
     if(app.qnum_min == 0) {
         SAH_TRACEZ_WARNING(ME, "Failed to get queue number minimum, using default [%d]", 1);
@@ -169,6 +193,13 @@ static void packetinterception_init(amxd_dm_t* dm, amxo_parser_t* parser) {
 
     // Load defaults
     amxo_parser_parse_string(parser, "include '${defaults_file}';", amxd_dm_get_root(dm));
+
+    app.enable = amxd_object_get_value(bool, app.common.object, "Enable", NULL);
+    if(app.enable) {
+        set_status(&app.common, INTERCEPTION_ENABLED);
+    } else {
+        set_status(&app.common, INTERCEPTION_DISABLED);
+    }
 
     SAH_TRACEZ_INFO(ME, "started");
 }

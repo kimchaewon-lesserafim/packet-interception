@@ -132,6 +132,11 @@
     }
 }
 
+%populate {
+     on event "dm:object-changed" call packetinterception_enabled_changed
+        filter 'path matches "PacketInterception\.$" && contains("parameters.Enable")';
+}
+
 include "comm-config/comm-config.odl";
 include "packet-handler/packet-handler.odl";
 include "condition/condition.odl";

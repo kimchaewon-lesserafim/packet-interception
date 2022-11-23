@@ -77,6 +77,8 @@ static stat_ref_t handler_stats_refs[] = {
     {"NrOfPacketsReceived", AMXC_VAR_ID_UINT32, offsetof(packet_handler_stats_t, nr_of_packets_received)},
     {"NrOfPacketsHandled", AMXC_VAR_ID_UINT32, offsetof(packet_handler_stats_t, nr_of_packets_handled)},
     {"NrOfPacketsTimedout", AMXC_VAR_ID_UINT32, offsetof(packet_handler_stats_t, nr_of_packets_timedout)},
+    {"NrOfPacketsAccepted", AMXC_VAR_ID_UINT32, offsetof(packet_handler_stats_t, nr_of_packets_accepted)},
+    {"NrOfPacketsDropped", AMXC_VAR_ID_UINT32, offsetof(packet_handler_stats_t, nr_of_packets_dropped)},
     {"MinResponseTime", AMXC_VAR_ID_UINT32, offsetof(packet_handler_stats_t, min_response_time)},
     {"MaxResponseTime", AMXC_VAR_ID_UINT32, offsetof(packet_handler_stats_t, max_response_time)},
     {"AvgResponseTime", AMXC_VAR_ID_UINT32, offsetof(packet_handler_stats_t, avg_response_time)},

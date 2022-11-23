@@ -62,7 +62,7 @@
 
 %populate {
     object PacketInterception {
-        parameter Enable = 1;
+        parameter Enable = 0;
         parameter SupportedParsers = "";
         
         object Condition {

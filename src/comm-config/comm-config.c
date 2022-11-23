@@ -193,7 +193,7 @@ bool comm_config_activate(communication_config_t* config) {
 
     enabled = amxd_object_get_value(bool, config->common.object, "Enable", NULL);
 
-    if(enabled) {
+    if(enabled && packetinterception_get_enable()) {
         if(config->common.status != INTERCEPTION_ENABLED) {
             if(config->ctrl->config_enable(config->priv)) {
                 set_status(&config->common, INTERCEPTION_ENABLED);
@@ -228,6 +228,23 @@ exit:
     return true;
 }
 
+void comm_config_activate_deactivate_all(bool activate) {
+    communication_config_t* config = NULL;
+
+    amxc_llist_for_each(it, &comm_config_llist) {
+        config = amxc_llist_it_get_data(it, communication_config_t, it);
+        if(!config) {
+            continue;
+        }
+
+        if(activate) {
+            comm_config_activate(config);
+        } else {
+            comm_config_deactivate(config);
+        }
+    }
+}
+
 communication_config_t* comm_config_find(const char* name) {
     communication_config_t* config = NULL;
 
@@ -235,7 +252,7 @@ communication_config_t* comm_config_find(const char* name) {
 
     amxc_llist_for_each(it, &comm_config_llist) {
         config = amxc_llist_it_get_data(it, communication_config_t, it);
-        if(strcmp(name, OBJECT_NAME(config->common.object)) == 0) {
+        if(config && (strcmp(name, OBJECT_NAME(config->common.object)) == 0)) {
             return config;
         }
     }
