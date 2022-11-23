@@ -1,3 +1,9 @@
+packet-interception (0.0.2) unstable; urgency=medium
+
+  * [Packet Interception] The whole component should be able to be turned on/off
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 23 Nov 2022 11:59:35 +0000
+
 packet-interception (0.0.1) unstable; urgency=medium
 
   * Improve amx template

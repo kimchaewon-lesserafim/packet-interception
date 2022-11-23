@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.0.2 - 2022-11-23(11:59:34 +0000)
+
+### Other
+
+- [Packet Interception] The whole component should be able to be turned on/off
+
 ## Release v0.0.1 - 2022-11-17(12:33:08 +0000)
 
 ### Other
