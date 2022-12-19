@@ -1,3 +1,9 @@
+packet-interception (0.0.4) unstable; urgency=medium
+
+  * Add missing iptables-mod-nfqueue dependency
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 19 Dec 2022 16:04:01 +0000
+
 packet-interception (0.0.3) unstable; urgency=medium
 
   * Opensource component

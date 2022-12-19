@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.0.4 - 2022-12-19(16:04:01 +0000)
+
+### Other
+
+- Add missing iptables-mod-nfqueue dependency
+
 ## Release v0.0.3 - 2022-11-29(15:54:52 +0000)
 
 ### Other
