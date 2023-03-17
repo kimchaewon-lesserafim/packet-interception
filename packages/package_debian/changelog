@@ -1,3 +1,9 @@
+packet-interception (0.0.5) unstable; urgency=medium
+
+  * Add peafowl to the supported parsers
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 17 Mar 2023 09:33:13 +0000
+
 packet-interception (0.0.4) unstable; urgency=medium
 
   * Add missing iptables-mod-nfqueue dependency

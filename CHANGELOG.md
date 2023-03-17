@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.0.5 - 2023-03-17(09:33:12 +0000)
+
+### Fixes
+
+- Add peafowl to the supported parsers
+
 ## Release v0.0.4 - 2022-12-19(16:04:01 +0000)
 
 ### Other
