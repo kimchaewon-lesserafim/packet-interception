@@ -63,7 +63,7 @@
 %populate {
     object PacketInterception {
         parameter Enable = 0;
-        parameter SupportedParsers = "";
+        parameter SupportedParsers = "peafowl";
         
         object Condition {
             instance add(Alias=DNS) {

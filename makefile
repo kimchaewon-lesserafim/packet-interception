@@ -46,10 +46,10 @@ install: all
 	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/comm-config/mibs
 	$(foreach odl,$(wildcard mod-comm-ctrl-socket/odl/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/$(COMPONENT)/comm-config/mibs/;)
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
+	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0644 config/packet-interception.firewall $(DEST)/etc/amx/tr181-firewall/rules4/packet-interception.firewall
 	$(INSTALL) -D -p -m 0644 config/packet-interception_ipv6.firewall $(DEST)/etc/amx/tr181-firewall/rules6/packet-interception.firewall
-	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 
 package: all
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
@@ -68,6 +68,7 @@ package: all
 	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/comm-config/mibs
 	$(INSTALL) -D -p -m 0644 mod-comm-ctrl-socket/odl/*.odl $(PKGDIR)/etc/amx/$(COMPONENT)/comm-config/mibs/
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
+	ln -sfr $(PKGDIR)$(BINDIR)/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0644 config/packet-interception.firewall $(PKGDIR)/etc/amx/tr181-firewall/rules4/packet-interception.firewall
 	$(INSTALL) -D -p -m 0644 config/packet-interception_ipv6.firewall $(PKGDIR)/etc/amx/tr181-firewall/rules6/packet-interception.firewall
