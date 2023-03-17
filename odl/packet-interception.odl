@@ -84,7 +84,6 @@
 
     // main files
     definition_file = "${name}_definition.odl";
-    defaults_file = "${name}_defaults.odl";
 
     iptables_chains = {
         INPUT = INPUT_INTERCEPT,

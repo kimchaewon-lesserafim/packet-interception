@@ -192,7 +192,7 @@ static void packetinterception_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     amxo_parser_scan_mib_dir(parser, packetinterception_get_comm_config_mib_dir("/etc/amx/packet-interception/comm-config/mibs"));
 
     // Load defaults
-    amxo_parser_parse_string(parser, "include '${defaults_file}';", amxd_dm_get_root(dm));
+    amxo_parser_parse_string(parser, "include '${odl.dm-defaults}';", amxd_dm_get_root(dm));
 
     app.enable = amxd_object_get_value(bool, app.common.object, "Enable", NULL);
     if(app.enable) {

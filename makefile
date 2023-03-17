@@ -34,7 +34,8 @@ install: all
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/mod-comm-ctrl-socket.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/comm-controller/mod-comm-ctrl-socket.so
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
-	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults.odl
+	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/defaults.d
+	$(foreach odl,$(wildcard odl/defaults.d/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/$(COMPONENT)/defaults.d/;)
 	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/interception
 	$(INSTALL) -D -p -m 0644 odl/interception/* $(DEST)/etc/amx/$(COMPONENT)/interception/
 	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/condition
@@ -56,7 +57,8 @@ package: all
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/mod-comm-ctrl-socket.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/comm-controller/mod-comm-ctrl-socket.so
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
-	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults.odl
+	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/defaults.d
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/*.odl $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/
 	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/interception
 	$(INSTALL) -D -p -m 0644 odl/interception/* $(PKGDIR)/etc/amx/$(COMPONENT)/interception/
 	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/condition
