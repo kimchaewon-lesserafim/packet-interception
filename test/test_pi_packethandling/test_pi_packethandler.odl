@@ -14,6 +14,5 @@ include "../../odl/packet-interception_definition.odl";
 %populate {
    object PacketInterception {
         parameter Enable = 1;
-        parameter SupportedCommControllers = "mock";
    }
 }

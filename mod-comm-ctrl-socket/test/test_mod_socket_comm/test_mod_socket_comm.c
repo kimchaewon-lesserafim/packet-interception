@@ -65,87 +65,137 @@
 #include <stdarg.h>
 #include <cmocka.h>
 
-#include "mod-comm-ctrl-socket.h"
+#include "mod-comm-socket.h"
+#include "socket.h"
 
-#include "test_pi_socket.h"
+#include "test_mod_socket_comm.h"
 #include "mock.h"
-#include <packet-interception/comm-config-controller.h>
 
-#define TEST_URI      "/tmp/test"
+#define SELF "packet-interception"
+#define TEST_SOCKET     "dummy"
+#define TEST_URI        "/tmp/dummy"
 
-static amxo_parser_t parser;
-static socket_config_t* config = NULL;
-static const char* odl_defs = "test_mod_comm_socket.odl";
-static const char* odl_mib = "../../odl/socket.odl";
-static uint16_t* userdata = NULL;
+static int dummy_entry_verdict(UNUSED const char* const function_name, amxc_var_t* args, UNUSED amxc_var_t* ret) {
+    amxc_var_t* verdict_var = NULL;
+    uint32_t id = 0;
+    uint32_t group = 0;
+    const packet_verdict_t* verdict = NULL;
+    const char* comm_config = NULL;
 
-static bool socket_config_response_cb(packet_id_t* id, packet_verdict_t* verdict, void* userdata) {
-    assert_non_null(id);
-    assert_non_null(verdict);
-    assert_non_null(userdata);
+    assert_non_null(args);
 
-    check_expected(id->id);
-    check_expected(id->group);
+    amxc_var_dump(args, STDOUT_FILENO);
+
+    id = GET_UINT32(args, "ID");
+    group = GET_UINT32(args, "Group");
+    comm_config = GET_CHAR(args, "Communication Config");
+    verdict_var = GET_ARG(args, "Verdict");
+
+    check_expected(id);
+    check_expected(group);
+    check_expected(comm_config);
+    assert_non_null(verdict_var);
+
+    verdict = amxc_var_get_const_packet_verdict_t(verdict_var);
 
     check_expected(verdict->verdict);
     check_expected(verdict->mark);
     check_expected(verdict->mark_mask);
 
-    check_expected(userdata);
-
-    return true;
+    return 0;
 }
 
+static int dummy_mod_register(UNUSED const char* const function_name, amxc_var_t* args, UNUSED amxc_var_t* ret) {
+    const char* name = NULL;
+    const char* module = NULL;
+    const char* parser = NULL;
+
+    assert_non_null(args);
+
+    name = GET_CHAR(args, "Name");
+    module = GET_CHAR(args, "Module");
+    parser = GET_CHAR(args, "Parser");
+
+    check_expected(name);
+    check_expected(module);
+    check_expected(parser);
+
+    return 0;
+}
+
+static int dummy_mod_deregister(UNUSED const char* const function_name, amxc_var_t* args, UNUSED amxc_var_t* ret) {
+    const char* name = NULL;
+
+    assert_non_null(args);
+
+    name = GET_CHAR(args, "Name");
+
+    check_expected(name);
+
+    return 0;
+}
 
 int test_setup(UNUSED void** state) {
-    amxd_object_t* root_obj = NULL;
-    amxd_dm_t* dm = mock_init_dm();
-    int retval = 0;
+    amxm_shared_object_t* so = amxm_get_so("self");
+    amxm_module_t* mod = NULL;
 
-    assert_int_equal(amxo_parser_init(&parser), 0);
-    root_obj = amxd_dm_get_root(dm);
-    assert_non_null(root_obj);
+    mock_init();
 
-    retval = amxo_parser_parse_file(&parser, odl_mib, root_obj);
-    printf("PARSER MESSAGE = %s\n", amxc_string_get(&parser.msg, 0));
-    assert_int_equal(retval, 0);
+    assert_int_equal(_socket_config_main(0, mock_get_dm(), mock_get_parser()), 0);
 
-    retval = amxo_parser_parse_file(&parser, odl_defs, root_obj);
-    printf("PARSER MESSAGE = %s\n", amxc_string_get(&parser.msg, 0));
-    assert_int_equal(retval, 0);
+    handle_events();
 
-    userdata = calloc(1, sizeof(uint16_t));
+    amxm_module_register(&mod, so, SELF);
+    assert_int_equal(amxm_module_add_function(mod, "register-comm-config", dummy_mod_register), 0);
+    assert_int_equal(amxm_module_add_function(mod, "deregister-comm-config", dummy_mod_deregister), 0);
+    assert_int_equal(amxm_module_add_function(mod, "comm-config-verdict", dummy_entry_verdict), 0);
 
     return 0;
 }
 
 int test_teardown(UNUSED void** state) {
-    amxo_parser_clean(&parser);
-    mock_cleanup_dm();
-    free(userdata);
+    assert_int_equal(_socket_config_main(1, mock_get_dm(), mock_get_parser()), 0);
 
+    handle_events();
+
+    mock_cleanup();
     return 0;
 }
 
 void test_socket_create(UNUSED void** state) {
     amxd_object_t* object = NULL;
+    amxd_trans_t trans;
     amxc_var_t params;
 
     amxc_var_init(&params);
+    amxd_trans_init(&trans);
 
-    object = amxd_dm_findf(mock_get_dm(), "CommConfig");
+    expect_string(dummy_mod_register, name, TEST_SOCKET);
+    expect_string(dummy_mod_register, module, "socket");
+    expect_any(dummy_mod_register, parser);
+
+    amxd_trans_select_pathf(&trans, "PacketInterception.CommunicationConfig.Socket");
+    amxd_trans_add_inst(&trans, 0, TEST_SOCKET);
+    amxd_trans_set_value(cstring_t, &trans, "URI", TEST_URI);
+    assert_int_equal(amxd_trans_apply(&trans, mock_get_dm()), 0);
+    handle_events();
+    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.CommunicationConfig.Socket.1");
     assert_non_null(object);
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
     amxc_var_dump(&params, STDOUT_FILENO);
+    assert_string_equal(GET_CHAR(&params, "Status"), "Disabled");
 
-    // Create a config and check it is not null.
-    config = socket_config_create(object, &parser, socket_config_response_cb, userdata);
-    assert_non_null(config);
-
+    amxd_trans_clean(&trans);
     amxc_var_clean(&params);
 }
 
 void test_socket_delete(UNUSED void** state) {
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
+
+    expect_string(dummy_mod_deregister, name, TEST_SOCKET);
+
     // Expect imtp accept connection to be removed.
     expect_any(__wrap_amxo_connection_remove, parser);
     expect_value(__wrap_amxo_connection_remove, fd, 50);
@@ -158,13 +208,19 @@ void test_socket_delete(UNUSED void** state) {
 
     expect_any(__wrap_imtp_connection_delete, icon);
 
-    socket_config_delete(config);
+    amxd_trans_select_pathf(&trans, "PacketInterception.CommunicationConfig.Socket.");
+    amxd_trans_del_inst(&trans, 0, TEST_SOCKET);
+    assert_int_equal(amxd_trans_apply(&trans, mock_get_dm()), 0);
+    handle_events();
+    amxd_trans_clean(&trans);
 }
 
 void test_socket_enable(UNUSED void** state) {
     amxd_object_t* object = NULL;
+    amxd_trans_t trans;
     amxc_var_t params;
 
+    amxd_trans_init(&trans);
     amxc_var_init(&params);
 
     // Expect imtp listen connection to be added at test uri.
@@ -181,14 +237,19 @@ void test_socket_enable(UNUSED void** state) {
     expect_any(__wrap_amxo_connection_add, priv);
 
     // Enable the socket.
-    assert_true(socket_config_enable(config));
+    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.CommunicationConfig.Socket.1");
+    amxd_trans_select_object(&trans, object);
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    assert_int_equal(amxd_trans_apply(&trans, mock_get_dm()), 0);
+    handle_events();
 
     // Assert that datamodel parameter connected is not yet set.
-    object = amxd_dm_findf(mock_get_dm(), "CommConfig");
-    assert_non_null(object);
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
+    amxc_var_dump(&params, STDOUT_FILENO);
+    assert_string_equal(GET_CHAR(&params, "Status"), "Enabled");
     assert_false(GETP_BOOL(&params, "Connected"));
 
+    amxd_trans_clean(&trans);
     amxc_var_clean(&params);
 }
 
@@ -211,32 +272,36 @@ void test_socket_connect(UNUSED void** state) {
     expect_any(__wrap_amxo_connection_add, priv);
 
     // Mock a process connecting to the listen socket.
-    socket_accept_cb(99, config);
+    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.CommunicationConfig.Socket.1");
+    assert_non_null(object);
+    socket_accept_cb(99, object->priv);
 
     // Assert that datamodel parameter connected is set.
-    object = amxd_dm_findf(mock_get_dm(), "CommConfig");
-    assert_non_null(object);
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
     assert_true(GETP_BOOL(&params, "Connected"));
 
     // Check that a second connect will not trigger anything.
-    socket_accept_cb(99, config);
+    socket_accept_cb(99, object->priv);
 
     amxc_var_clean(&params);
 }
 
 void test_socket_send(UNUSED void** state) {
-    amxc_var_t data;
-    packet_id_t packet_id;
+    amxc_var_t* data = NULL;
+    amxc_var_t args;
+    amxc_var_t ret;
 
-    // Mock packet data.
-    amxc_var_init(&data);
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "INFO", "Hello World");
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
 
-    // Mock packet id.
-    packet_id.id = 5;
-    packet_id.group = 6;
+    // Create packet to send.
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Name", TEST_SOCKET);
+    amxc_var_add_key(uint32_t, &args, "ID", 5);
+    amxc_var_add_key(uint32_t, &args, "Group", 6);
+    data = amxc_var_add_new_key(&args, "Data");
+    amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, data, "INFO", "Hello World");
 
     // Expect a write to the imtp connection.
     expect_any(__wrap_imtp_connection_write, icon);
@@ -244,12 +309,14 @@ void test_socket_send(UNUSED void** state) {
     will_return(__wrap_imtp_connection_write, 0);
 
     // Send out the mock packet and data.
-    assert_true(socket_config_send(config, &packet_id, &data));
+    assert_int_equal(amxm_execute_function("self", "socket", "send-packet", &args, &ret), 0);
 
-    amxc_var_clean(&data);
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
 }
 
 void test_socket_read(UNUSED void** state) {
+    amxd_object_t* object = NULL;
 
     // Expect a read from the imtp connection
     expect_any(__wrap_imtp_connection_read, icon);
@@ -260,13 +327,15 @@ void test_socket_read(UNUSED void** state) {
     will_return(__wrap_imtp_connection_read, 1);
 
     // Expect the response cb will be called
-    expect_value(socket_config_response_cb, id->id, 5);
-    expect_value(socket_config_response_cb, id->group, 6);
-    expect_value(socket_config_response_cb, verdict->verdict, 1);
-    expect_value(socket_config_response_cb, verdict->mark, 1);
-    expect_value(socket_config_response_cb, verdict->mark_mask, 1);
-    expect_value(socket_config_response_cb, userdata, userdata);
+    expect_value(dummy_entry_verdict, id, 5);
+    expect_value(dummy_entry_verdict, group, 6);
+    expect_string(dummy_entry_verdict, comm_config, TEST_SOCKET);
+    expect_value(dummy_entry_verdict, verdict->verdict, 1);
+    expect_value(dummy_entry_verdict, verdict->mark, 1);
+    expect_value(dummy_entry_verdict, verdict->mark_mask, 1);
 
     // Mock a read from the socket
-    socket_read_cb(50, config);
+    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.CommunicationConfig.Socket.1");
+    assert_non_null(object);
+    socket_read_cb(50, object->priv);
 }

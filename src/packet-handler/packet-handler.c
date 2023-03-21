@@ -110,7 +110,7 @@ static void packet_info_delete(packet_info_t* info) {
     free(info);
 }
 
-static void packet_info_calculate_time_stats(packet_handler_t* handler, packet_info_t* info) {
+static void packet_info_calculate_time_stats(packet_handler_t* handler, const packet_info_t* info) {
     struct timeval now;
     struct timeval difference;
     uint32_t response_time = 0;
@@ -138,7 +138,7 @@ exit:
     return;
 }
 
-static void packet_info_update_verdict_stats(packet_handler_t* handler, packet_verdict_t* verdict) {
+static void packet_info_update_verdict_stats(packet_handler_t* handler, const packet_verdict_t* verdict) {
     switch(verdict->verdict) {
     case NF_ACCEPT:
         handler->stats.nr_of_packets_accepted++;
@@ -151,7 +151,7 @@ static void packet_info_update_verdict_stats(packet_handler_t* handler, packet_v
     }
 }
 
-static bool packet_info_timedout(packet_handler_t* handler, packet_info_t* info) {
+static bool packet_info_timedout(const packet_handler_t* handler, const packet_info_t* info) {
     struct timeval now;
     struct timeval difference;
     struct timeval interval;
@@ -183,7 +183,7 @@ static uint32_t packet_handler_determine_mark(uint32_t packet_mark, uint32_t ver
     return mark;
 }
 
-static bool packet_handler_judge_packet(nfqueue_t* nfqueue, packet_info_t* info, packet_verdict_t* verdict, uint32_t nr_of_packets) {
+static bool packet_handler_judge_packet(nfqueue_t* nfqueue, const packet_info_t* info, const packet_verdict_t* verdict, uint32_t nr_of_packets) {
     uint32_t mark = 0;
     uint32_t connmark = 0;
     bool ret = false;
@@ -213,7 +213,7 @@ static void packet_handler_judge_packet_default(packet_handler_t* handler, nfque
     packet_info_delete(info);
 }
 
-bool packet_handler_verdict_cb(packet_handler_t* handler, nfqueue_t* nfqueue, packet_id_t* packet, packet_verdict_t* verdict, uint32_t nr_of_packets) {
+bool packet_handler_verdict_cb(packet_handler_t* handler, nfqueue_t* nfqueue, const packet_id_t* packet, const packet_verdict_t* verdict, uint32_t nr_of_packets) {
     packet_info_t* info = NULL;
     bool ret = false;
     bool packet_found = false;
@@ -358,7 +358,7 @@ void packet_handler_packet_cb(nfqueue_t* nfqueue, nfqueue_packet_data_t* packet,
             amxp_timer_start(handler->timer, handler->interval);
         }
 
-        if(!comm_config_send_packet(ic_cond, &packet_id, &packet_data)) {
+        if(!comm_configs_send_packet(ic_cond, &packet_id, &packet_data)) {
             packet_handler_judge_packet_default(handler, nfqueue, info, ic_cond->nr_of_packets);
         }
     }

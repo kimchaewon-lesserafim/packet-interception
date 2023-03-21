@@ -59,53 +59,33 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#ifndef __DM_SOCKETCONFIG_H__
+#define __DM_SOCKETCONFIG_H__
 
-#include <stdlib.h>
-#include <string.h>
+#include "mod-comm-socket.h"
 
-#include <debug/sahtrace.h>
-
-#include "comm-config/comm-config.h"
-#include "comm-config/dm_comm_config.h"
-
-#define ME "comm_config"
-
+// Action handlers
 amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
                                     amxd_param_t* param,
                                     amxd_action_t reason,
                                     const amxc_var_t* const args,
                                     amxc_var_t* const retval,
-                                    void* priv) {
-    amxd_status_t status = amxd_status_unknown_error;
+                                    void* priv);
 
-    status = amxd_action_param_check_is_in(object, param, reason,
-                                           args, retval, priv);
+amxd_status_t _socket_config_instance_cleanup(amxd_object_t* object, amxd_param_t* param, amxd_action_t reason,
+                                              const amxc_var_t* const args, amxc_var_t* const retval, void* priv);
 
-    if(status != amxd_status_ok) {
-        char* input = amxc_var_dyncast(cstring_t, args);
-        if((input == NULL) || (*input == 0)) {
-            status = amxd_status_ok;
-        }
-        free(input);
-    }
+// Event handlers
+void _socket_config_added(const char* const sig_name,
+                          const amxc_var_t* const data,
+                          void* const priv);
 
-    return status;
-}
+void _socket_config_changed(const char* const sig_name,
+                            const amxc_var_t* const data,
+                            void* const priv);
 
-amxd_status_t _comm_config_instance_cleanup(amxd_object_t* object, UNUSED amxd_param_t* param, amxd_action_t reason,
-                                            UNUSED const amxc_var_t* const args, UNUSED amxc_var_t* const retval,
-                                            UNUSED void* priv) {
+// Others
+amxd_object_t* socket_config_template(amxd_dm_t* dm);
+int socket_config_dm_cleanup(amxd_object_t* templ, amxd_object_t* instance, void* priv);
 
-    amxd_status_t status = amxd_status_unknown_error;
-
-    when_null(object, exit);
-    when_true_status(reason != action_object_destroy,
-                     exit,
-                     status = amxd_status_function_not_implemented);
-
-    comm_config_cleanup(NULL, object, NULL);
-
-    status = amxd_status_ok;
-exit:
-    return status;
-}
+#endif // __DM_SOCKETCONFIG_H__

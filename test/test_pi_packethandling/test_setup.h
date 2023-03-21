@@ -63,6 +63,12 @@
 #ifndef __TEST_SETUP_H__
 #define __TEST_SETUP_H__
 
+#include "mock.h"
+
+#define TEST_MOD "dummy"
+
+int dummy_send_packet(const char* const function_name, amxc_var_t* args, amxc_var_t* ret);
+
 void handle_events(void);
 void read_sigalrm(void);
 

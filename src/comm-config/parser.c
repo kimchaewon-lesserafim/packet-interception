@@ -99,7 +99,7 @@ exit:
 
 void parser_init(void) {
     amxd_dm_t* dm = packetinterception_get_dm();
-    amxd_object_t* comm_config = amxd_dm_findf(dm, "PacketInterception");
+    amxd_object_t* comm_config = amxd_dm_findf(dm, "PacketInterception.CommunicationConfig");
     const amxc_var_t* parsers = amxd_object_get_param_value(comm_config, "SupportedParsers");
     amxc_var_t lparsers;
     amxm_shared_object_t* so = NULL;

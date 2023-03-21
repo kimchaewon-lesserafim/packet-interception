@@ -63,29 +63,25 @@
 #ifndef __COMMUNICATIONCONFIG_H__
 #define __COMMUNICATIONCONFIG_H__
 
-#include "packet-interception/comm-config-controller.h"
-#include "packet-interception/packet.h"
-
 #include "packet-interception.h"
 #include "interception/ic_condition.h"
 
 typedef struct {
-    common_t common;
-    amxc_llist_it_t it;
+    amxc_string_t name;
     amxc_string_t parser;
-    comm_config_controller_t* ctrl;
-    void* priv;
+    amxc_string_t module;
+    amxc_llist_it_t it;
 } communication_config_t;
 
-bool comm_config_send_packet(ic_condition_t* ic_cond, packet_id_t* packet, packet_data_t* data);
-
-bool comm_config_activate(communication_config_t* config);
-bool comm_config_deactivate(communication_config_t* config);
-void comm_config_activate_deactivate_all(bool activate);
+bool comm_configs_send_packet(ic_condition_t* ic_cond, packet_id_t* packet, packet_data_t* data);
+bool comm_config_process_verdict(const communication_config_t* config, const packet_id_t* packet, const packet_verdict_t* verdict);
 
 communication_config_t* comm_config_find(const char* name);
 
-communication_config_t* comm_config_create(amxd_object_t* object);
-void comm_config_delete(communication_config_t* config);
+bool comm_config_register(const char* name, const char* parser, const char* module);
+bool comm_config_deregister(const char* name);
+
+void comm_config_init(void);
+void comm_config_cleanup(void);
 
 #endif // __COMMUNICATIONCONFIG_H__

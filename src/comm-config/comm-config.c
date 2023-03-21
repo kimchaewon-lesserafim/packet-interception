@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -63,20 +63,21 @@
 #include <stdio.h>
 #include <string.h>
 #include <debug/sahtrace.h>
-
-#include "packet-interception/variant_packet_data.h"
+#include <debug/sahtrace_macros.h>
 
 #include "comm-config/comm-config.h"
+#include "comm-config/comm-config-module.h"
 #include "comm-config/parser.h"
 #include "interception/ic_comm-config.h"
 
-#define ME "comm_config"
+#include <packet-interception/packet.h>
+#include <packet-interception/variant_packet_data.h>
 
-static amxc_llist_t comm_config_llist;
-static bool comm_config_init = false;
+#define ME "comm-config"
 
-static bool comm_config_process_verdict(packet_id_t* packet, packet_verdict_t* verdict, void* userdata) {
-    communication_config_t* config = (communication_config_t*) userdata;
+static amxc_llist_t comm_configs;
+
+bool comm_config_process_verdict(const communication_config_t* config, const packet_id_t* packet, const packet_verdict_t* verdict) {
     ic_condition_t* ic_cond = NULL;
     ic_comm_config_t* ic_comm = NULL;
     bool config_found = false;
@@ -84,7 +85,7 @@ static bool comm_config_process_verdict(packet_id_t* packet, packet_verdict_t* v
 
     when_null(packet, exit);
     when_null(verdict, exit);
-    when_null(userdata, exit);
+    when_null(config, exit);
 
     ic_cond = ic_condition_find_by_qnum(packet->group);
     if(!ic_cond) {
@@ -106,7 +107,7 @@ static bool comm_config_process_verdict(packet_id_t* packet, packet_verdict_t* v
 
     if(!config_found) {
         SAH_TRACEZ_INFO(ME, "Communication Config [%s] can not decide for packets of Intercept Condition [%s]",
-                        OBJECT_NAME(config->common.object), OBJECT_NAME(ic_cond->common.object));
+                        amxc_string_get(&config->name, 0), OBJECT_NAME(ic_cond->common.object));
         goto exit;
     }
 
@@ -116,7 +117,36 @@ exit:
     return ret;
 }
 
-bool comm_config_send_packet(ic_condition_t* ic_cond, packet_id_t* packet, packet_data_t* data) {
+static bool comm_config_send_packet(communication_config_t* config, packet_id_t* packet, amxc_var_t* data) {
+    amxc_var_t args;
+    amxc_var_t ret;
+    amxc_var_t* data_var = NULL;
+    bool res = false;
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Name", amxc_string_get(&config->name, 0));
+    amxc_var_add_key(uint16_t, &args, "ID", packet->id);
+    amxc_var_add_key(uint32_t, &args, "Group", packet->group);
+    data_var = amxc_var_add_new_key(&args, "Data");
+    amxc_var_copy(data_var, data);
+
+    SAH_TRACEZ_INFO(ME, "Module name [%s]", amxc_string_get(&config->module, 0));
+
+    when_failed_trace(amxm_execute_function("self", amxc_string_get(&config->module, 0), "send-packet", &args, &ret),
+                      exit, ERROR, "Could not send packet");
+
+    res = true;
+
+exit:
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    return res;
+}
+
+bool comm_configs_send_packet(ic_condition_t* ic_cond, packet_id_t* packet, packet_data_t* data) {
     amxc_var_t dest;
     amxc_var_t var_packet_data;
     ic_comm_config_t* ic_comm = NULL;
@@ -124,6 +154,8 @@ bool comm_config_send_packet(ic_condition_t* ic_cond, packet_id_t* packet, packe
     communication_config_t* config = NULL;
     const char* parser_temp;
     bool ret = false;
+
+    amxc_var_init(&var_packet_data);
 
     when_null(ic_cond, exit);
     when_null(data, exit);
@@ -133,7 +165,6 @@ bool comm_config_send_packet(ic_condition_t* ic_cond, packet_id_t* packet, packe
         goto exit;
     }
 
-    amxc_var_init(&var_packet_data);
     amxc_var_set_packet_data_t(&var_packet_data, data);
 
     //TODO change for sequential handling
@@ -150,7 +181,7 @@ bool comm_config_send_packet(ic_condition_t* ic_cond, packet_id_t* packet, packe
         }
 
         config = ic_comm->comm_config;
-        if(!config || (config->common.status != INTERCEPTION_ENABLED)) {
+        if(!config) {
             continue;
         }
 
@@ -159,19 +190,21 @@ bool comm_config_send_packet(ic_condition_t* ic_cond, packet_id_t* packet, packe
         amxc_var_init(&dest);
         parser_parse(parser_temp, &dest, &var_packet_data);
 
+        amxc_var_dump(&dest, STDOUT_FILENO);
+
         for(it1 = it; it1; it1 = amxc_llist_it_get_next(it1)) {
             ic_comm = amxc_llist_it_get_data(it, ic_comm_config_t, it);
             if(!ic_comm || ic_comm->flag & INTERCEPTION_MARKED) {
                 continue;
             }
             config = ic_comm->comm_config;
-            if(!config || (config->common.status != INTERCEPTION_ENABLED)) {
+            if(!config) {
                 continue;
             }
 
             if(strcmp(parser_temp, amxc_string_get(&config->parser, 0)) == 0) {
                 ic_comm->flag |= INTERCEPTION_MARKED;
-                config->ctrl->config_send(config->priv, packet, &dest);
+                comm_config_send_packet(config, packet, &dest);
             }
         }
 
@@ -185,137 +218,99 @@ exit:
     return ret;
 }
 
-bool comm_config_activate(communication_config_t* config) {
-    bool res = false;
-    bool enabled = false;
-
-    when_null(config, exit);
-
-    enabled = amxd_object_get_value(bool, config->common.object, "Enable", NULL);
-
-    if(enabled && packetinterception_get_enable()) {
-        if(config->common.status != INTERCEPTION_ENABLED) {
-            if(config->ctrl->config_enable(config->priv)) {
-                set_status(&config->common, INTERCEPTION_ENABLED);
-            } else {
-                set_status(&config->common, INTERCEPTION_ERROR);
-            }
-        } else {
-            SAH_TRACEZ_NOTICE(ME, "Communication Config [%s] is already active", OBJECT_NAME(config->common.object));
-        }
-    } else {
-        SAH_TRACEZ_INFO(ME, "Communication Config [%s] is not active", OBJECT_NAME(config->common.object));
-    }
-
-    res = true;
-
-exit:
-    return res;
-}
-
-bool comm_config_deactivate(communication_config_t* config) {
-    when_null(config, exit);
-
-    config->ctrl->config_disable(config->priv);
-
-    if(config->common.status == INTERCEPTION_ENABLED) {
-        SAH_TRACEZ_NOTICE(ME, "Communication Config [%s] Active, deactivate it", OBJECT_NAME(config->common.object));
-        set_status(&config->common, INTERCEPTION_DISABLED);
-    } else {
-        SAH_TRACEZ_INFO(ME, "Communication Config [%s] already inactive, continue", OBJECT_NAME(config->common.object));
-    }
-exit:
-    return true;
-}
-
-void comm_config_activate_deactivate_all(bool activate) {
-    communication_config_t* config = NULL;
-
-    amxc_llist_for_each(it, &comm_config_llist) {
-        config = amxc_llist_it_get_data(it, communication_config_t, it);
-        if(!config) {
-            continue;
-        }
-
-        if(activate) {
-            comm_config_activate(config);
-        } else {
-            comm_config_deactivate(config);
-        }
-    }
-}
-
 communication_config_t* comm_config_find(const char* name) {
     communication_config_t* config = NULL;
 
-    when_null(name, exit);
-
-    amxc_llist_for_each(it, &comm_config_llist) {
+    amxc_llist_for_each(it, &comm_configs) {
         config = amxc_llist_it_get_data(it, communication_config_t, it);
-        if(config && (strcmp(name, OBJECT_NAME(config->common.object)) == 0)) {
+        if(strcmp(name, amxc_string_get(&config->name, 0)) == 0) {
             return config;
         }
     }
 
-exit:
     return NULL;
 }
 
-communication_config_t* comm_config_create(amxd_object_t* object) {
+static communication_config_t* comm_config_create(const char* name) {
     communication_config_t* config = NULL;
-    const char* ctrl = NULL;
-
-    when_null(object, exit);
 
     config = calloc(1, sizeof(communication_config_t));
-    when_null(config, exit);
+    when_null_trace(config, exit, ERROR, "Alloc failed");
 
-    if(!comm_config_init) {
-        amxc_llist_init(&comm_config_llist);
-        comm_config_init = true;
-    }
+    amxc_string_init(&config->name, 64);
+    amxc_string_init(&config->parser, 64);
+    amxc_string_init(&config->module, 64);
 
-    config->common.object = object;
+    amxc_string_set(&config->name, name);
 
-    ctrl = object_da_string(object, "Controller");
-    config->ctrl = comm_config_ctrl_find(ctrl);
-    if(!config->ctrl) {
-        SAH_TRACEZ_INFO(ME, "Could not find controller [%s]", ctrl);
-        free(config);
-        config = NULL;
-        goto exit;
-    }
-
-    config->priv = config->ctrl->config_create(object, packetinterception_get_parser(), comm_config_process_verdict, config);
-    if(!config->priv) {
-        SAH_TRACEZ_INFO(ME, "Could not create private data for controller [%s]", ctrl);
-        free(config);
-        config = NULL;
-        goto exit;
-    }
-
-    amxc_string_init(&config->parser, 32);
-
-    set_status(&config->common, INTERCEPTION_DISABLED);
-
-    amxc_llist_append(&comm_config_llist, &config->it);
-
-    object->priv = config;
+    amxc_llist_append(&comm_configs, &config->it);
 
 exit:
     return config;
 }
 
-void comm_config_delete(communication_config_t* config) {
-    SAH_TRACEZ_NOTICE(ME, "Delete Communication Config [%s]", OBJECT_NAME(config->common.object));
-
-    config->ctrl->config_delete(config->priv);
-
-    amxc_string_clean(&config->parser);
+static void comm_config_delete(communication_config_t* config) {
     amxc_llist_it_take(&config->it);
 
-    config->common.object->priv = NULL;
+    amxc_string_clean(&config->name);
+    amxc_string_clean(&config->parser);
+    amxc_string_clean(&config->module);
 
     free(config);
     config = NULL;
+}
+
+static void comm_config_delete_it(amxc_llist_it_t* it) {
+    communication_config_t* config = amxc_llist_it_get_data(it, communication_config_t, it);
+    comm_config_delete(config);
+}
+
+bool comm_config_register(const char* name, const char* parser, const char* module) {
+    communication_config_t* config = NULL;
+    bool ret = false;
+
+    when_str_empty_trace(name, exit, ERROR, "Name NULL or empty");
+    when_str_empty_trace(module, exit, ERROR, "Module name NULL or empty");
+
+    config = comm_config_find(name);
+    if(!config) {
+        SAH_TRACEZ_INFO(ME, "Communication Config [%s] is being created", name);
+        config = comm_config_create(name);
+        when_null_trace(config, exit, ERROR, "Could not create Communication Config [%s]", name);
+    }
+
+    amxc_string_set(&config->parser, parser);
+    amxc_string_set(&config->module, module);
+
+    ret = true;
+
+exit:
+    return ret;
+}
+
+bool comm_config_deregister(const char* name) {
+    communication_config_t* config = NULL;
+    bool ret = false;
+
+    when_str_empty_trace(name, exit, ERROR, "Name NULL or empty");
+
+    config = comm_config_find(name);
+    when_null_trace(config, exit, INFO, "Could not find Communication Config [%s]", name);
+
+    comm_config_delete(config);
+
+    ret = true;
+
+exit:
+    return ret;
+}
+
+void comm_config_init(void) {
+    amxc_llist_init(&comm_configs);
+    comm_config_module_init();
+}
+
+void comm_config_cleanup(void) {
+    comm_config_module_cleanup();
+    amxc_llist_clean(&comm_configs, comm_config_delete_it);
 }

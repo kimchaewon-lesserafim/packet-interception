@@ -73,76 +73,41 @@
 
 #define TEST_COMM_CONFIG    "comm-config-test"
 
-void test_comm_config_dm_create(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
-    amxd_trans_t trans;
-    amxc_var_t params;
-    amxd_object_t* object = NULL;
+void test_comm_config_create(UNUSED void** state) {
+    amxc_var_t args;
+    amxc_var_t ret;
 
-    amxd_trans_init(&trans);
-    amxc_var_init(&params);
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
 
-    fprintf(stdout, "add PacketInterception.CommunicationConfig instance, status will be Disabled by default\n");
-    amxd_trans_select_pathf(&trans, "PacketInterception.CommunicationConfig.");
-    amxd_trans_add_inst(&trans, 0, TEST_COMM_CONFIG);
-    amxd_trans_set_value(cstring_t, &trans, "Controller", "mock");
+    // Create module args
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Name", "dummy_1");
+    amxc_var_add_key(cstring_t, &args, "Module", TEST_MOD);
 
-    expect_any(mock_config_create, object);
-    expect_any(mock_config_create, userdata);
+    // Register module
+    assert_int_equal(amxm_execute_function("self", "packet-interception", "register-comm-config", &args, &ret), 0);
 
-    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
-    amxd_trans_clean(&trans);
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.CommunicationConfig.1");
-    assert_non_null(object);
-    assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
-    amxc_var_dump(&params, STDOUT_FILENO);
-    assert_string_equal(GET_CHAR(&params, "Status"), "Disabled");
+    test_ic_condition_add_comm_config(comm_config_find("dummy_1"));
 
-    amxd_trans_clean(&trans);
-    amxc_var_clean(&params);
-
-    //Add the communication config to our mock intercept condition
-    test_ic_condition_add_comm_config(object->priv);
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
 }
 
-void test_comm_config_dm_enable(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
-    amxd_trans_t trans;
-    amxc_var_t params;
-    amxd_object_t* object = NULL;
+void test_comm_config_delete(UNUSED void** state) {
+    amxc_var_t args;
+    amxc_var_t ret;
 
-    amxd_trans_init(&trans);
-    amxc_var_init(&params);
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
 
-    fprintf(stdout, "enable the PacketInterception.CommunicationConfig instance, expect status to be 'Enabled'\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.CommunicationConfig.1");
-    amxd_trans_select_object(&trans, object);
-    amxd_trans_set_value(bool, &trans, "Enable", true);
-    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
-    amxd_trans_clean(&trans);
-    assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
-    amxc_var_dump(&params, STDOUT_FILENO);
-    assert_string_equal(GET_CHAR(&params, "Status"), "Enabled");
+    // Create module args
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Name", "dummy_1");
 
-    amxd_trans_clean(&trans);
-    amxc_var_clean(&params);
-}
+    // Deregister module
+    assert_int_equal(amxm_execute_function("self", "packet-interception", "deregister-comm-config", &args, &ret), 0);
 
-void test_comm_config_dm_delete(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
-    amxd_trans_t trans;
-
-    amxd_trans_init(&trans);
-
-    fprintf(stdout, "delete instance, allocated memory should be freed\n");
-    amxd_trans_select_pathf(&trans, "PacketInterception.CommunicationConfig.");
-    amxd_trans_del_inst(&trans, 0, TEST_COMM_CONFIG);
-    expect_any(mock_config_delete, data);
-    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
-    amxd_trans_clean(&trans);
-
-    fprintf(stdout, "cleanup\n");
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
 }

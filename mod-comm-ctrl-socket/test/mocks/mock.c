@@ -67,21 +67,76 @@
 #include <cmocka.h>
 #include <string.h>
 
-#include <fwrules/fw_rule.h>
+#include "mod-comm-socket.h"
+#include "dm_socket-config.h"
 
 #include "mock.h"
 
 static amxd_dm_t dm;
+static amxo_parser_t parser;
 
-amxd_dm_t* mock_init_dm(void) {
-    amxd_dm_init(&dm);
-    return &dm;
+static const char* mock_packet_interception_odl = "../mocks/mock_packet-interception.odl";
+
+amxo_parser_t* mock_get_parser(void) {
+    return &parser;
 }
 
 amxd_dm_t* mock_get_dm(void) {
     return &dm;
 }
 
-void mock_cleanup_dm(void) {
+void mock_init(void) {
+    amxd_object_t* root_obj = NULL;
+
+    assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
+    assert_int_equal(amxo_parser_init(&parser), 0);
+
+    root_obj = amxd_dm_get_root(&dm);
+    assert_non_null(root_obj);
+
+    // actions
+    amxo_resolver_ftab_add(mock_get_parser(), "check_is_empty_or_in", AMXO_FUNC(_check_is_empty_or_in));
+    amxo_resolver_ftab_add(mock_get_parser(), "socket_config_instance_cleanup", AMXO_FUNC(_socket_config_instance_cleanup));
+
+    //events
+    amxo_resolver_ftab_add(mock_get_parser(), "socket_config_added", AMXO_FUNC(_socket_config_added));
+    amxo_resolver_ftab_add(mock_get_parser(), "socket_config_changed", AMXO_FUNC(_socket_config_changed));
+
+    assert_int_equal(amxo_parser_parse_file(&parser, mock_packet_interception_odl, root_obj), 0);
+
+    handle_events();
+}
+
+void mock_cleanup(void) {
+    handle_events();
+
+    amxo_resolver_import_close_all();
+    amxo_parser_clean(&parser);
     amxd_dm_clean(&dm);
+}
+
+void read_sigalrm(void) {
+    sigset_t mask;
+    int sfd;
+    struct signalfd_siginfo fdsi;
+    ssize_t s;
+
+    sigemptyset(&mask);
+    sigaddset(&mask, SIGALRM);
+
+    sigprocmask(SIG_BLOCK, &mask, NULL);
+
+    sfd = signalfd(-1, &mask, 0);
+    s = read(sfd, &fdsi, sizeof(struct signalfd_siginfo));
+    assert_int_equal(s, sizeof(struct signalfd_siginfo));
+    if(fdsi.ssi_signo == SIGALRM) {
+        printf("Got SIGALRM\n");
+    } else {
+        printf("Read unexpected signal\n");
+    }
+}
+
+void handle_events(void) {
+    while(amxp_signal_read() == 0) {
+    }
 }

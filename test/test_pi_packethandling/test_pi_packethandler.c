@@ -67,11 +67,11 @@
 #include <cmocka.h>
 
 #include "packet-interception.h"
+#include "packet-interception/variant_packet_verdict.h"
 #include "packet-handler/packet-handler.h"
 
 #include "test_pi_packethandler.h"
 #include "mock.h"
-#include "mod_comm_ctrl_mock.h"
 #include "ic_condition_mock.h"
 #include "test_setup.h"
 
@@ -170,8 +170,9 @@ void test_packethandler_timeout(UNUSED void** state) {
     packet.conntrack.mark = 0;
 
     // Check if the mock comm config will send out the packet
-    expect_value(mock_config_send, id, 3);
-    expect_value(mock_config_send, group, 5);
+    expect_string(dummy_send_packet, name, "dummy_1");
+    expect_value(dummy_send_packet, id, 3);
+    expect_value(dummy_send_packet, group, 5);
 
     // Mock a new packet being intercepted and check if timer is started
     packet_handler_packet_cb(ic_cond->nfqueue, &packet, ic_cond);
@@ -208,6 +209,13 @@ void test_packethandler_reply(UNUSED void** state) {
     char* payload = "Hello World";
     uint32_t packets_received = 0;
     uint32_t packets_handled = 0;
+    amxc_var_t args;
+    amxc_var_t ret;
+    amxc_var_t* verdict_var = NULL;
+    packet_verdict_t verdict;
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
 
     // Mock a packet
     packet.group = 5;
@@ -218,8 +226,9 @@ void test_packethandler_reply(UNUSED void** state) {
     packet.payload_len = strlen(payload);
 
     // Check if the mock comm config will send out the packet
-    expect_value(mock_config_send, id, 4);
-    expect_value(mock_config_send, group, 5);
+    expect_string(dummy_send_packet, name, "dummy_1");
+    expect_value(dummy_send_packet, id, 4);
+    expect_value(dummy_send_packet, group, 5);
 
     // Mock a new packet being intercepted
     packet_handler_packet_cb(ic_cond->nfqueue, &packet, ic_cond);
@@ -236,7 +245,20 @@ void test_packethandler_reply(UNUSED void** state) {
     expect_value(__wrap_nfqueue_judge_packet, pkt_mark, 3);
 
     //Send out a reply from the mock config
-    mock_config_reply(4, 5, NF_ACCEPT, 3, 3, 0, 0);
+    verdict.verdict = NF_ACCEPT;
+    verdict.mark = 3;
+    verdict.mark_mask = 3;
+    verdict.connmark = 0;
+    verdict.connmark_mask = 0;
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Communication Config", "dummy_1");
+    amxc_var_add_key(uint32_t, &args, "ID", 4);
+    amxc_var_add_key(uint32_t, &args, "Group", 5);
+    verdict_var = amxc_var_add_new_key(&args, "Verdict");
+    amxc_var_set_packet_verdict_t(verdict_var, &verdict);
+    assert_int_equal(amxm_execute_function("self", "packet-interception", "comm-config-verdict", &args, &ret), 0);
+
     handle_events();
 
     // Check that the correct statistics have increased
@@ -246,6 +268,9 @@ void test_packethandler_reply(UNUSED void** state) {
 
     assert_int_equal(packets_received, 2);
     assert_int_equal(packets_handled, 1);
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
 }
 
 void test_packethandler_set_connmark(UNUSED void** state) {
@@ -291,8 +316,9 @@ void test_packethandler_timeout_connmark(UNUSED void** state) {
     packet.conntrack.mark = 0;
 
     // Check if the mock comm config will send out the packet
-    expect_value(mock_config_send, id, 3);
-    expect_value(mock_config_send, group, 5);
+    expect_string(dummy_send_packet, name, "dummy_1");
+    expect_value(dummy_send_packet, id, 3);
+    expect_value(dummy_send_packet, group, 5);
 
     // Mock a new packet being intercepted and check if timer is started
     packet_handler_packet_cb(ic_cond->nfqueue, &packet, ic_cond);
@@ -329,6 +355,13 @@ void test_packethandler_reply_connmark(UNUSED void** state) {
     char* payload = "Hello World";
     uint32_t packets_received = 0;
     uint32_t packets_handled = 0;
+    amxc_var_t args;
+    amxc_var_t ret;
+    amxc_var_t* verdict_var = NULL;
+    packet_verdict_t verdict;
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
 
     // Mock a packet
     packet.group = 5;
@@ -339,8 +372,9 @@ void test_packethandler_reply_connmark(UNUSED void** state) {
     packet.payload_len = strlen(payload);
 
     // Check if the mock comm config will send out the packet
-    expect_value(mock_config_send, id, 4);
-    expect_value(mock_config_send, group, 5);
+    expect_string(dummy_send_packet, name, "dummy_1");
+    expect_value(dummy_send_packet, id, 4);
+    expect_value(dummy_send_packet, group, 5);
 
     // Mock a new packet being intercepted
     packet_handler_packet_cb(ic_cond->nfqueue, &packet, ic_cond);
@@ -357,7 +391,20 @@ void test_packethandler_reply_connmark(UNUSED void** state) {
     expect_value(__wrap_nfqueue_judge_packet_connmark, pkt_connmark, 1);
 
     //Send out a reply from the mock config
-    mock_config_reply(4, 5, NF_ACCEPT, 0, 0, 8, 7);
+    verdict.verdict = NF_ACCEPT;
+    verdict.mark = 0;
+    verdict.mark_mask = 0;
+    verdict.connmark = 8;
+    verdict.connmark_mask = 7;
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Communication Config", "dummy_1");
+    amxc_var_add_key(uint32_t, &args, "ID", 4);
+    amxc_var_add_key(uint32_t, &args, "Group", 5);
+    verdict_var = amxc_var_add_new_key(&args, "Verdict");
+    amxc_var_set_packet_verdict_t(verdict_var, &verdict);
+    assert_int_equal(amxm_execute_function("self", "packet-interception", "comm-config-verdict", &args, &ret), 0);
+
     handle_events();
 
     // Check that the correct statistics have increased
@@ -367,6 +414,9 @@ void test_packethandler_reply_connmark(UNUSED void** state) {
 
     assert_int_equal(packets_received, 4);
     assert_int_equal(packets_handled, 2);
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
 }
 
 void test_packethandler_dm_delete(UNUSED void** state) {

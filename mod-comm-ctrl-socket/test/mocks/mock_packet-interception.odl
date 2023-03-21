@@ -1,0 +1,7 @@
+object PacketInterception {
+    object CommunicationConfig {
+        
+    }
+}
+
+#include "../../odl/socket_definition.odl";

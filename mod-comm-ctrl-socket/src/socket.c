@@ -63,30 +63,43 @@
 #include <stdio.h>
 #include <string.h>
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
+
+#include "socket.h"
 
 #include <imtp/imtp_message.h>
 
-#include "mod-comm-ctrl-socket.h"
-
-#include <amxo/amxo.h>
 #include <yajl/yajl_gen.h>
 #include <amxj/amxj_variant.h>
-#include <amxm/amxm.h>
 
 #define ME "socket"
 
-static const char* object_da_string(amxd_object_t* const object, const char* const name) {
-    const char* res = NULL;
-    const amxc_var_t* var = NULL;
+static amxc_llist_t socket_configs;
 
-    when_null(object, out);
-    when_str_empty(name, out);
+static bool socket_send_verdict(socket_config_t* socket, packet_id_t* packet, packet_verdict_t* verdict) {
+    amxc_var_t args;
+    amxc_var_t ret;
+    amxc_var_t* verdict_var = NULL;
+    bool res = false;
 
-    var = amxd_object_get_param_value(object, name);
-    if(var != NULL) {
-        res = amxc_var_constcast(cstring_t, var);
-    }
-out:
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Communication Config", OBJECT_NAME(socket->common.object));
+    amxc_var_add_key(uint32_t, &args, "ID", packet->id);
+    amxc_var_add_key(uint16_t, &args, "Group", packet->group);
+    verdict_var = amxc_var_add_new_key(&args, "Verdict");
+    amxc_var_set_packet_verdict_t(verdict_var, verdict);
+
+    when_failed_trace(amxm_execute_function("self", CORE, "comm-config-verdict", &args, &ret),
+                      exit, ERROR, "Could not send verdict");
+
+    res = true;
+
+exit:
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
     return res;
 }
 
@@ -104,9 +117,9 @@ void socket_read_cb(UNUSED int fd, void* data) {
     ret = imtp_connection_read(socket->accepted_conn, &head);
     if(ret < 0) {
         SAH_TRACEZ_ERROR(ME, "Could not read data, closing socket");
-        amxo_connection_remove(socket->parser, imtp_connection_get_fd(socket->accepted_conn));
+        amxo_connection_remove(socket_get_parser(), imtp_connection_get_fd(socket->accepted_conn));
         imtp_connection_delete(&socket->accepted_conn);
-        amxd_object_set_bool(socket->object, "Connected", false);
+        amxd_object_set_bool(socket->common.object, "Connected", false);
         goto exit;
     }
 
@@ -131,7 +144,9 @@ void socket_read_cb(UNUSED int fd, void* data) {
 
     memcpy(&verdict, (uint8_t*) verdict_tlv->value + verdict_tlv->offset, verdict_tlv->length);
 
-    if(!socket->cb(&packet, &verdict, socket->userdata)) {
+    SAH_TRACEZ_INFO(ME, "Received verdict [%d] for packet [%d;%d]", verdict.verdict, packet.group, packet.id);
+
+    if(!socket_send_verdict(socket, &packet, &verdict)) {
         SAH_TRACEZ_ERROR(ME, "Could not apply verdict to packet");
     }
 
@@ -225,12 +240,12 @@ exit:
     return ret;
 }
 
-bool socket_config_send(void* priv, packet_id_t* packet, amxc_var_t* data) {
-    socket_config_t* socket = (socket_config_t*) priv;
+bool socket_config_send(socket_config_t* socket, packet_id_t* packet, amxc_var_t* data) {
     imtp_tlv_t* itlv = NULL;
     bool ret = false;
 
     when_null(socket, exit);
+    when_null(packet, exit);
     when_null(data, exit);
 
     if(!socket->accepted_conn) {
@@ -257,6 +272,30 @@ exit:
     return ret;
 }
 
+static int socket_config_mod_send(UNUSED const char* function_name,
+                                  amxc_var_t* args,
+                                  UNUSED amxc_var_t* ret) {
+    socket_config_t* socket = NULL;
+    packet_id_t packet;
+    amxc_var_t* data = NULL;
+    int res = -1;
+
+    when_null_trace(args, exit, ERROR, "Packet NULL");
+
+    socket = socket_config_find(GET_CHAR(args, "Name"));
+    when_null_trace(socket, exit, ERROR, "Could not find Socket Communication Config with name [%s]", GET_CHAR(args, "Name"));
+
+    packet.id = GET_UINT32(args, "ID");
+    packet.group = GET_UINT32(args, "Group");
+
+    data = GET_ARG(args, "Data");
+
+    res = socket_config_send(socket, &packet, data) ? 0 : -1;
+
+exit:
+    return res;
+}
+
 void socket_accept_cb(UNUSED int fd, void* data) {
     socket_config_t* socket = (socket_config_t*) data;
     int fd_new = -1;
@@ -281,7 +320,7 @@ void socket_accept_cb(UNUSED int fd, void* data) {
         goto exit;
     }
 
-    ret = amxo_connection_add(socket->parser, imtp_connection_get_fd(socket->accepted_conn),
+    ret = amxo_connection_add(socket_get_parser(), imtp_connection_get_fd(socket->accepted_conn),
                               socket_read_cb, NULL, AMXO_CUSTOM, socket);
 
     if(ret != 0) {
@@ -290,37 +329,53 @@ void socket_accept_cb(UNUSED int fd, void* data) {
         goto exit;
     }
 
-    amxd_object_set_bool(socket->object, "Connected", true);
+    amxd_object_set_bool(socket->common.object, "Connected", true);
 
 exit:
     return;
 }
 
-bool socket_config_enable(void* priv) {
-    socket_config_t* socket = (socket_config_t*) priv;
+bool socket_config_activate(socket_config_t* socket) {
     const char* uri = NULL;
     int res = -1;
+    bool enabled = false;
     bool ret = false;
 
     when_null(socket, exit);
 
-    uri = object_da_string(socket->object, "URI");
-    if(!uri) {
-        goto exit;
-    }
+    enabled = amxd_object_get_value(bool, socket->common.object, "Enable", NULL);
 
-    res = imtp_connection_listen(&socket->listen_conn, uri, NULL);
-    if(res != 0) {
-        SAH_TRACEZ_ERROR(ME, "Could not create listen socket on URI [%s]", uri);
-        goto exit;
-    }
+    if(enabled) {
+        if(socket->common.status != INTERCEPTION_ENABLED) {
+            uri = object_da_string(socket->common.object, "URI");
+            if(!uri) {
+                SAH_TRACEZ_ERROR(ME, "Parameter URI can not be empty");
+                set_status(&socket->common, INTERCEPTION_ERROR_MISCONFIG);
+                goto exit;
+            }
 
-    res = amxo_connection_add(socket->parser, imtp_connection_get_fd(socket->listen_conn),
-                              socket_accept_cb, uri, AMXO_CUSTOM, socket);
-    if(res != 0) {
-        SAH_TRACEZ_ERROR(ME, "Could not add parser to URI [%s]", uri);
-        imtp_connection_delete(&socket->listen_conn);
-        goto exit;
+            res = imtp_connection_listen(&socket->listen_conn, uri, NULL);
+            if(res != 0) {
+                SAH_TRACEZ_ERROR(ME, "Could not create listen socket on URI [%s]", uri);
+                set_status(&socket->common, INTERCEPTION_ERROR);
+                goto exit;
+            }
+
+            res = amxo_connection_add(socket_get_parser(), imtp_connection_get_fd(socket->listen_conn),
+                                      socket_accept_cb, uri, AMXO_CUSTOM, socket);
+            if(res != 0) {
+                SAH_TRACEZ_ERROR(ME, "Could not add parser to URI [%s]", uri);
+                imtp_connection_delete(&socket->listen_conn);
+                set_status(&socket->common, INTERCEPTION_ERROR);
+                goto exit;
+            }
+
+            set_status(&socket->common, INTERCEPTION_ENABLED);
+        } else {
+            SAH_TRACEZ_NOTICE(ME, "Socket [%s] is already active", OBJECT_NAME(socket->common.object));
+        }
+    } else {
+        SAH_TRACEZ_INFO(ME, "Socket [%s] is not active", OBJECT_NAME(socket->common.object));
     }
 
     ret = true;
@@ -329,23 +384,26 @@ exit:
     return ret;
 }
 
-bool socket_config_disable(void* priv) {
-    socket_config_t* socket = (socket_config_t*) priv;
+bool socket_config_deactivate(socket_config_t* socket) {
     bool ret = false;
 
     when_null(socket, exit);
 
-    if(socket->accepted_conn) {
-        amxo_connection_remove(socket->parser, imtp_connection_get_fd(socket->accepted_conn));
-        imtp_connection_delete(&socket->accepted_conn);
-    }
+    if(socket->common.status == INTERCEPTION_ENABLED) {
+        if(socket->accepted_conn) {
+            amxo_connection_remove(socket_get_parser(), imtp_connection_get_fd(socket->accepted_conn));
+            imtp_connection_delete(&socket->accepted_conn);
+        }
 
-    if(socket->listen_conn) {
-        amxo_connection_remove(socket->parser, imtp_connection_get_fd(socket->listen_conn));
-        imtp_connection_delete(&socket->listen_conn);
+        if(socket->listen_conn) {
+            amxo_connection_remove(socket_get_parser(), imtp_connection_get_fd(socket->listen_conn));
+            imtp_connection_delete(&socket->listen_conn);
+        }
+        amxd_object_set_bool(socket->common.object, "Connected", false);
+        set_status(&socket->common, INTERCEPTION_DISABLED);
+    } else {
+        SAH_TRACEZ_INFO(ME, "Socket [%s] already inactive, continue", OBJECT_NAME(socket->common.object));
     }
-
-    amxd_object_set_bool(socket->object, "Connected", false);
 
     ret = true;
 
@@ -353,7 +411,20 @@ exit:
     return ret;
 }
 
-void* socket_config_create(amxd_object_t* object, amxo_parser_t* parser, config_response_cb cb, void* userdata) {
+socket_config_t* socket_config_find(const char* name) {
+    socket_config_t* socket = NULL;
+
+    amxc_llist_for_each(it, &socket_configs) {
+        socket = amxc_llist_it_get_data(it, socket_config_t, it);
+        if(strcmp(OBJECT_NAME(socket->common.object), name) == 0) {
+            return socket;
+        }
+    }
+
+    return NULL;
+}
+
+socket_config_t* socket_config_create(amxd_object_t* object) {
     socket_config_t* socket = NULL;
 
     when_null(object, exit);
@@ -361,21 +432,23 @@ void* socket_config_create(amxd_object_t* object, amxo_parser_t* parser, config_
     socket = calloc(1, sizeof(socket_config_t));
     when_null(socket, exit);
 
-    socket->object = object;
-    socket->cb = cb;
-    socket->userdata = userdata;
-    socket->parser = parser;
+    object->priv = socket;
+
+    socket->common.object = object;
+
+    amxc_llist_append(&socket_configs, &socket->it);
 
 exit:
     return socket;
 }
 
-void socket_config_delete(void* priv) {
-    socket_config_t* socket = (socket_config_t*) priv;
-
+void socket_config_delete(socket_config_t* socket) {
     when_null(socket, exit);
 
-    socket_config_disable(socket);
+    socket_config_deactivate(socket);
+    amxc_llist_it_take(&socket->it);
+    socket->common.object->priv = NULL;
+
     free(socket);
     socket = NULL;
 
@@ -383,25 +456,14 @@ exit:
     return;
 }
 
-static comm_config_controller_t socket_ctrl = {
-    .name = "socket",
-    .config_create = socket_config_create,
-    .config_delete = socket_config_delete,
-    .config_enable = socket_config_enable,
-    .config_disable = socket_config_disable,
-    .config_send = socket_config_send
-};
+void socket_config_init(void) {
+    amxc_llist_init(&socket_configs);
 
-static AMXM_CONSTRUCTOR socket_config_start(void) {
-    SAH_TRACEZ_INFO(ME, "Registering socket Controller");
-    comm_config_ctrl_register(&socket_ctrl);
-
-    return 0;
+    amxm_module_add_function(socket_get_module(), "send-packet", socket_config_mod_send);
 }
 
-static AMXM_DESTRUCTOR socket_config_stop(void) {
-    SAH_TRACEZ_INFO(ME, "Deregistering socket Controller");
-    comm_config_ctrl_deregister(&socket_ctrl);
+void socket_config_cleanup(void) {
+    amxc_llist_clean(&socket_configs, NULL);
 
-    return 0;
+    amxm_module_remove_function(socket_get_module(), "send-packet");
 }

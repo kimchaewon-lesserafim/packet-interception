@@ -69,8 +69,10 @@
 #include "netmodel/client.h"
 #include "amxo/amxo_mibs.h"
 #include "interception/interception.h"
+#include "interception/ic_condition.h"
 #include "packet-handler/packet-handler.h"
 #include "comm-config/comm-config.h"
+#include "comm-config/parser.h"
 
 #define ME "packet-interception"
 
@@ -79,6 +81,7 @@ typedef struct {
     bool enable;
     amxd_dm_t* dm;
     amxo_parser_t* parser;
+    amxm_module_t* mod;
     uint32_t qnum_min;
     uint32_t qnum_max;
     uint32_t skiplog_mark;
@@ -100,7 +103,6 @@ void _packetinterception_enabled_changed(UNUSED const char* const sig_name,
     interception_config_activate_deactivate_all(app.enable);
     ic_condition_activate_deactivate_all(app.enable);
     packet_handler_activate_deactivate_all(app.enable);
-    comm_config_activate_deactivate_all(app.enable);
 }
 
 bool packetinterception_get_enable(void) {
@@ -113,6 +115,10 @@ amxd_dm_t* PRIVATE packetinterception_get_dm(void) {
 
 amxo_parser_t* PRIVATE packetinterception_get_parser(void) {
     return app.parser;
+}
+
+amxm_module_t* PRIVATE packetinterception_get_module(void) {
+    return app.mod;
 }
 
 uint32_t packetinterception_get_qnum_min(void) {
@@ -167,6 +173,7 @@ out:
 }
 
 static void packetinterception_init(amxd_dm_t* dm, amxo_parser_t* parser) {
+    amxm_shared_object_t* so = amxm_so_get_current();
     amxc_var_t* netfilter_queue = amxo_parser_get_config(parser, "netfilter_queue");
     amxc_var_t* conntrack = amxo_parser_get_config(parser, "conntrack");
 
@@ -176,6 +183,8 @@ static void packetinterception_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     app.qnum_max = GETP_UINT32(netfilter_queue, "queue_number_max");
     app.skiplog_mark = GETP_UINT32(conntrack, "skiplog_mark");
     app.common.object = amxd_dm_findf(dm, "PacketInterception");
+
+    amxm_module_register(&app.mod, so, ME);
 
     if(app.qnum_min == 0) {
         SAH_TRACEZ_WARNING(ME, "Failed to get queue number minimum, using default [%d]", 1);
@@ -187,12 +196,14 @@ static void packetinterception_init(amxd_dm_t* dm, amxo_parser_t* parser) {
         app.qnum_max = UINT32_MAX;
     }
 
+    comm_config_init();
+
     netmodel_initialize();
-    // Add Communication config mibs
-    amxo_parser_scan_mib_dir(parser, packetinterception_get_comm_config_mib_dir("/etc/amx/packet-interception/comm-config/mibs"));
 
     // Load defaults
     amxo_parser_parse_string(parser, "include '${odl.dm-defaults}';", amxd_dm_get_root(dm));
+
+    parser_init();
 
     app.enable = amxd_object_get_value(bool, app.common.object, "Enable", NULL);
     if(app.enable) {
@@ -209,6 +220,8 @@ static void packetinterception_exit(amxd_dm_t* dm UNUSED, amxo_parser_t* parser 
     app.parser = NULL;
     app.qnum_min = 0;
     app.qnum_max = 0;
+
+    comm_config_cleanup();
     netmodel_cleanup();
     SAH_TRACEZ_INFO(ME, "stopped");
 }

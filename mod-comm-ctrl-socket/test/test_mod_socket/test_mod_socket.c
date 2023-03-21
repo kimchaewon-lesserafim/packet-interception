@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,21 +60,64 @@
 **
 ****************************************************************************/
 
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <setjmp.h>
 #include <stdarg.h>
+#include <unistd.h>
 #include <cmocka.h>
 
-#include "test_pi_socket.h"
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_transaction.h>
+#include <amxo/amxo.h>
+#include <amxm/amxm.h>
 
-int main(void) {
-    const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_socket_create),
-        cmocka_unit_test(test_socket_enable),
-        cmocka_unit_test(test_socket_connect),
-        cmocka_unit_test(test_socket_send),
-        cmocka_unit_test(test_socket_read),
-        cmocka_unit_test(test_socket_delete),
-    };
-    return cmocka_run_group_tests(tests, test_setup, test_teardown);
+#include "test_mod_socket.h"
+#include "mod-comm-socket.h"
+#include "mock.h"
+
+#define MOD_NAME "socket"
+
+int test_setup(UNUSED void** state) {
+    mock_init();
+    return 0;
+}
+
+int test_teardown(UNUSED void** state) {
+    mock_cleanup();
+    return 0;
+}
+
+void test_can_start_module(UNUSED void** state) {
+    amxd_dm_t* dm = mock_get_dm();
+    amxd_object_t* object = NULL;
+    amxc_var_t params;
+
+    amxc_var_init(&params);
+
+    assert_int_equal(_socket_config_main(0, dm, mock_get_parser()), 0);
+
+    handle_events();
+
+    object = amxd_dm_findf(dm, "PacketInterception.CommunicationConfig.Socket");
+    assert_non_null(object);
+    assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
+    amxc_var_dump(&params, STDOUT_FILENO);
+
+    amxc_var_clean(&params);
+}
+
+void test_has_functions(UNUSED void** state) {
+    assert_true(amxm_has_function("self", MOD_NAME, "send-packet"));
+}
+
+void test_can_stop_module(UNUSED void** state) {
+    assert_int_equal(_socket_config_main(1, mock_get_dm(), mock_get_parser()), 0);
+
+    handle_events();
 }

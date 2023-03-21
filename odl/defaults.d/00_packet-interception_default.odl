@@ -62,8 +62,7 @@
 
 %populate {
     object PacketInterception {
-        parameter Enable = 0;
-        parameter SupportedParsers = "peafowl";
+        parameter Enable = 1;
         
         object Condition {
             instance add(Alias=DNS) {
@@ -79,12 +78,14 @@
         }
 
         object CommunicationConfig {
-            instance add(Alias=dns_socket) {
-                extend with mib socket;
-                parameter Enable = 1;
-                parameter Parser = "";
-                parameter Controller = "socket";
-                parameter URI = "/tmp/dns_intercept";
+            parameter SupportedParsers = "peafowl";
+            
+            object Socket {
+                instance add(Alias=dns_socket) {
+                    parameter Enable = 1;
+                    parameter Parser = "peafowl";
+                    parameter URI = "/tmp/dns_intercept";
+                }
             }
         }
 
@@ -97,7 +98,7 @@
                     instance add(Alias=DNS) {
                         parameter Enable = 1;
                         parameter Condition = DNS;
-                        parameter NumberOfPackets = 5;
+                        parameter NumberOfPackets = 1;
                         parameter PacketHandler = default_handler;
 
                         object CommunicationConfig {

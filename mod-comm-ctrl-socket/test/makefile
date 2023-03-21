@@ -1,11 +1,12 @@
 PKG_CONFIG_LIBDIR := /usr/lib/pkgconfig:/lib/pkgconfig:/usr/lib/x86_64-linux-gnu/pkgconfig:$(PKG_CONFIG_LIBDIR)
 MACHINE = $(shell $(CC) -dumpmachine)
-SUBDIRS := $(wildcard mod-comm-ctrl-*)
+SUBDIRS := $(wildcard test_mod_socket*)
 OBJDIR = ../../output/$(MACHINE)/coverage
 COVERREPORT = report
 MOT_DIR = modules_under_test
 
 run: $(OBJDIR)/ $(MOT_DIR)/
+	rm $(OBJDIR)/mock.*
 	@for dir in $(SUBDIRS); do make -C $$dir $@  || exit -1; done
 	@rm -rf $(OBJDIR)/test_*
 	@rm -rf $(MOT_DIR)

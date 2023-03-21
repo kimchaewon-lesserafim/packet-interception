@@ -62,30 +62,31 @@
 #ifndef __COMM_SOCKET_H__
 #define __COMM_SOCKET_H__
 
-#include <amxc/amxc_macros.h>
-#include <amxc/amxc.h>
-#include <amxm/amxm.h>
+#include "mod-comm-socket.h"
 
 #include <imtp/imtp_connection.h>
-#include <packet-interception/comm-config-controller.h>
 #include <packet-interception/variant_packet_data.h>
+#include <packet-interception/variant_packet_verdict.h>
 
 typedef struct {
-    amxd_object_t* object;
+    common_t common;
     imtp_connection_t* listen_conn;
     imtp_connection_t* accepted_conn;
-    amxo_parser_t* parser;
-    config_response_cb cb;
-    void* userdata;
+    amxc_llist_it_t it;
 } socket_config_t;
 
-void* socket_config_create(amxd_object_t* object, amxo_parser_t* parser, config_response_cb cb, void* userdata);
-void socket_config_delete(void* priv);
+void socket_config_init(void);
+void socket_config_cleanup(void);
 
-bool socket_config_enable(void* priv);
-bool socket_config_disable(void* priv);
+socket_config_t* socket_config_create(amxd_object_t* object);
+void socket_config_delete(socket_config_t* socket);
 
-bool socket_config_send(void* priv, packet_id_t* packet, amxc_var_t* data);
+socket_config_t* socket_config_find(const char* name);
+
+bool socket_config_activate(socket_config_t* priv);
+bool socket_config_deactivate(socket_config_t* priv);
+
+bool socket_config_send(socket_config_t* priv, packet_id_t* packet, amxc_var_t* data);
 
 void socket_read_cb(int fd, void* data);
 void socket_accept_cb(int fd, void* data);

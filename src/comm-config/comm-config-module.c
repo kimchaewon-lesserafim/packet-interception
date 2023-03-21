@@ -59,20 +59,98 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <debug/sahtrace.h>
 
-#ifndef __TEST_SOCKET_H__
-#define __TEST_SOCKET_H__
+#include <packet-interception/variant_packet_verdict.h>
 
-int test_setup(void** state);
-int test_teardown(void** state);
+#include "comm-config/comm-config.h"
+#include "comm-config/comm-config-module.h"
 
-void test_socket_create(void** state);
-void test_socket_delete(void** state);
+#define ME "comm_config"
 
-void test_socket_enable(void** state);
-void test_socket_connect(void** state);
+static int comm_config_verdict(UNUSED const char* const function_name, amxc_var_t* args, UNUSED amxc_var_t* ret) {
+    communication_config_t* config = NULL;
+    packet_id_t packet;
+    const packet_verdict_t* verdict = NULL;
+    int rv = -1;
 
-void test_socket_send(void** state);
-void test_socket_read(void** state);
+    when_null(args, exit);
 
-#endif // __TEST_SOCKET_H__
+    config = comm_config_find(GET_CHAR(args, "Communication Config"));
+    packet.id = GET_UINT32(args, "ID");
+    packet.group = GET_UINT32(args, "Group");
+    verdict = amxc_var_get_const_packet_verdict_t(GET_ARG(args, "Verdict"));
+
+    when_null(config, exit);
+    when_null(verdict, exit);
+
+    comm_config_process_verdict(config, &packet, verdict);
+
+    rv = 0;
+
+exit:
+    return rv;
+}
+
+static int comm_config_mod_register(UNUSED const char* const function_name, amxc_var_t* args, UNUSED amxc_var_t* ret) {
+    const char* config_name = NULL;
+    const char* parser = NULL;
+    const char* module = NULL;
+    int rv = -1;
+
+    when_null(args, exit);
+
+    config_name = GET_CHAR(args, "Name");
+    parser = GET_CHAR(args, "Parser");
+    module = GET_CHAR(args, "Module");
+
+    when_str_empty(config_name, exit);
+    when_str_empty(module, exit);
+
+    comm_config_register(config_name, parser, module);
+
+    rv = 0;
+
+exit:
+    return rv;
+}
+
+static int comm_config_mod_deregister(UNUSED const char* const function_name, amxc_var_t* args, UNUSED amxc_var_t* ret) {
+    const char* config_name = NULL;
+    int rv = -1;
+
+    when_null(args, exit);
+
+    config_name = GET_CHAR(args, "Name");
+
+    when_str_empty(config_name, exit);
+
+    comm_config_deregister(config_name);
+
+    rv = 0;
+
+exit:
+    return rv;
+}
+
+void comm_config_module_init(void) {
+    amxm_module_t* mod = packetinterception_get_module();
+
+    when_failed(amxm_module_add_function(mod, "register-comm-config", comm_config_mod_register), exit);
+    when_failed(amxm_module_add_function(mod, "deregister-comm-config", comm_config_mod_deregister), exit);
+    when_failed(amxm_module_add_function(mod, "comm-config-verdict", comm_config_verdict), exit);
+
+exit:
+    return;
+}
+
+void comm_config_module_cleanup(void) {
+    amxm_module_t* mod = packetinterception_get_module();
+
+    amxm_module_remove_function(mod, "register-comm-config");
+    amxm_module_remove_function(mod, "deregister-comm-config");
+    amxm_module_remove_function(mod, "comm-config-verdict");
+}

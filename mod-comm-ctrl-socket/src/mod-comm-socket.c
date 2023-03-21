@@ -59,13 +59,108 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
 
-#ifndef __TEST_MOD_COMM_CTRL_MOCK_H__
-#define __TEST_MOD_COMM_CTRL_MOCK_H__
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
-void comm_ctrl_mock_register(void);
-void comm_ctrl_mock_deregister(void);
+#include "mod-comm-socket.h"
+#include "socket.h"
 
-void mock_config_reply(int id, int group, int verd, int mark, int mask, int connmark, int connmark_mask);
+#define ME "socket"
 
-#endif // __TEST_MOD_COMM_CTRL_MOCK_H__
+typedef struct {
+    amxd_dm_t* dm;
+    amxo_parser_t* parser;
+    amxm_module_t* mod;
+} socket_config_app_t;
+
+static socket_config_app_t app;
+
+amxd_dm_t* PRIVATE socket_get_dm(void) {
+    return app.dm;
+}
+
+amxo_parser_t* PRIVATE socket_get_parser(void) {
+    return app.parser;
+}
+
+amxm_module_t* PRIVATE socket_get_module(void) {
+    return app.mod;
+}
+
+const char* object_da_string(amxd_object_t* const object, const char* const name) {
+    const char* res = NULL;
+    const amxc_var_t* var = NULL;
+
+    when_null(object, out);
+    when_str_empty(name, out);
+
+    var = amxd_object_get_param_value(object, name);
+    if(var != NULL) {
+        res = amxc_var_constcast(cstring_t, var);
+    }
+out:
+    return res;
+}
+
+static const char* read_status(status_t status) {
+    switch(status) {
+    case INTERCEPTION_DISABLED:
+        return "Disabled";
+    case INTERCEPTION_ERROR:
+        return "Error";
+    case INTERCEPTION_ERROR_MISCONFIG:
+        return "Error_Misconfigured";
+    case INTERCEPTION_ENABLED:
+    default:
+        return "Enabled";
+    }
+}
+
+void set_status(common_t* c, status_t status) {
+    c->status = status;
+
+    when_null(amxd_object_get_param_def(c->object, "Status"), out);
+
+    amxd_object_set_cstring_t(c->object, "Status", read_status(status));
+out:
+    return;
+}
+
+static void socket_config_main_init(amxd_dm_t* dm, amxo_parser_t* parser) {
+    amxm_shared_object_t* so = amxm_so_get_current();
+
+    app.dm = dm;
+    app.parser = parser;
+
+    amxm_module_register(&app.mod, so, ME);
+
+    socket_config_init();
+}
+
+static void socket_config_main_exit(UNUSED amxd_dm_t* dm, UNUSED amxo_parser_t* parser) {
+    app.dm = NULL;
+    app.parser = NULL;
+    app.mod = NULL;
+
+    socket_config_cleanup();
+}
+
+int _socket_config_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
+    SAH_TRACEZ_INFO(ME, "entry point [%s], reason: [%d]", __func__, reason);
+    switch(reason) {
+    case 0:     // START
+        socket_config_main_init(dm, parser);
+        break;
+    case 1:     // STOP
+        socket_config_main_exit(dm, parser);
+        break;
+    default:
+        break;
+    }
+
+    return 0;
+}

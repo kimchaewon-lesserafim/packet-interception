@@ -126,9 +126,7 @@
         *
         * @version 1.0
         */
-        %persistent object CommunicationConfig [] {
-            counted with CommunicationConfigNumberOfEntries;
-        }
+        %persistent object CommunicationConfig;
     }
 }
 

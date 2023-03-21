@@ -69,6 +69,10 @@
 #include "mock.h"
 #include "packet-interception/packet.h"
 
+struct _imtp_connection {
+    int fd;
+};
+
 int __wrap_imtp_connection_connect(imtp_connection_t** icon, char* from_uri, char* to_uri) {
     check_expected_ptr(icon);
     check_expected_ptr(from_uri);
@@ -79,11 +83,7 @@ int __wrap_imtp_connection_connect(imtp_connection_t** icon, char* from_uri, cha
     assert_non_null(from_uri);
 
     *icon = calloc(1, sizeof(imtp_connection_t));
-    (*icon)->addr_other = calloc(1, sizeof(struct sockaddr_un));
-    strncpy((*icon)->addr_other->sun_path, to_uri, strlen(to_uri));
-    (*icon)->addr_other->sun_family = AF_UNIX;
     (*icon)->fd = mock_type(int);
-    (*icon)->flags = SOCK_STREAM;
 
     return mock_type(int);
 }

@@ -59,100 +59,53 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+
 #include <stdlib.h>
-#include <stdio.h>
-#include <setjmp.h>
-#include <stdarg.h>
-#include <cmocka.h>
 #include <string.h>
 
-#include <mock.h>
+#include <debug/sahtrace.h>
 
-#include <packet-interception/comm-config-controller.h>
-#include <packet-interception/variant_packet_data.h>
+#include "dm_socket-config.h"
+#include "mod-comm-socket.h"
 
-#include "mod_comm_ctrl_mock.h"
+#define ME "socket"
 
-static config_response_cb response_cb;
-static void* config_userdata = NULL;
+amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
+                                    amxd_param_t* param,
+                                    amxd_action_t reason,
+                                    const amxc_var_t* const args,
+                                    amxc_var_t* const retval,
+                                    void* priv) {
+    amxd_status_t status = amxd_status_unknown_error;
 
-void mock_config_reply(int id, int group, int verd, int mark, int mask, int connmark, int connmark_mask) {
-    packet_id_t packet_id;
-    packet_verdict_t verdict;
+    status = amxd_action_param_check_is_in(object, param, reason,
+                                           args, retval, priv);
 
-    packet_id.id = id;
-    packet_id.group = group;
+    if(status != amxd_status_ok) {
+        char* input = amxc_var_dyncast(cstring_t, args);
+        if(STRING_EMPTY(input)) {
+            status = amxd_status_ok;
+        }
+        free(input);
+    }
 
-    verdict.verdict = verd;
-    verdict.mark = mark;
-    verdict.mark_mask = mask;
-    verdict.connmark = connmark;
-    verdict.connmark_mask = connmark_mask;
-
-    response_cb(&packet_id, &verdict, config_userdata);
+    return status;
 }
 
-static bool mock_config_send(void* priv, packet_id_t* packet_id, amxc_var_t* data) {
-    uint32_t id = 0;
-    uint32_t group = 0;
-    uint16_t* priv_data = (uint16_t*) priv;
+amxd_status_t _socket_config_instance_cleanup(amxd_object_t* object, UNUSED amxd_param_t* param, amxd_action_t reason,
+                                              UNUSED const amxc_var_t* const args, UNUSED amxc_var_t* const retval,
+                                              UNUSED void* priv) {
 
-    assert_non_null(priv_data);
-    assert_non_null(packet_id);
+    amxd_status_t status = amxd_status_unknown_error;
 
-    id = packet_id->id;
-    group = packet_id->group;
+    when_null(object, exit);
+    when_true_status(reason != action_object_destroy,
+                     exit,
+                     status = amxd_status_function_not_implemented);
 
-    check_expected(id);
-    check_expected(group);
-    assert_non_null(data);
+    socket_config_dm_cleanup(NULL, object, NULL);
 
-    return true;
-}
-
-static bool mock_config_enable_disable(void* priv) {
-    uint16_t* data = (uint16_t*) priv;
-    assert_non_null(data);
-
-    return true;
-}
-
-static void* mock_config_create(amxd_object_t* object, UNUSED amxo_parser_t* parser, UNUSED config_response_cb cb, void* userdata) {
-    check_expected(object);
-    check_expected(userdata);
-
-    assert_non_null(object);
-    assert_non_null(userdata);
-
-    response_cb = cb;
-    config_userdata = userdata;
-
-    uint16_t* data = calloc(1, sizeof(uint16_t));
-    return data;
-}
-
-static void mock_config_delete(void* priv) {
-    uint16_t* data = (uint16_t*) priv;
-
-    check_expected(data);
-    assert_non_null(data);
-
-    free(data);
-}
-
-static comm_config_controller_t mock_ctrl = {
-    .name = "mock",
-    .config_create = mock_config_create,
-    .config_delete = mock_config_delete,
-    .config_enable = mock_config_enable_disable,
-    .config_disable = mock_config_enable_disable,
-    .config_send = mock_config_send
-};
-
-void comm_ctrl_mock_register(void) {
-    assert_int_equal(comm_config_ctrl_register(&mock_ctrl), 1);
-}
-
-void comm_ctrl_mock_deregister(void) {
-    comm_config_ctrl_deregister(&mock_ctrl);
+    status = amxd_status_ok;
+exit:
+    return status;
 }

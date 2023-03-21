@@ -59,41 +59,45 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#ifndef __DM_COMMUNICATIONCONFIG_H__
-#define __DM_COMMUNICATIONCONFIG_H__
+#ifndef __MOD_COMM_SOCKET_H__
+#define __MOD_COMM_SOCKET_H__
 
-#include "packet-interception.h"
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
+#include <amxd/amxd_transaction.h>
+#include <amxd/amxd_action.h>
+#include <amxb/amxb.h>
+#include <amxo/amxo.h>
+#include <amxm/amxm.h>
 
-// Action handlers
-amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
-                                    amxd_param_t* param,
-                                    amxd_action_t reason,
-                                    const amxc_var_t* const args,
-                                    amxc_var_t* const retval,
-                                    void* priv);
+#define OBJECT_NAME(OBJECT) amxd_object_get_name(OBJECT, AMXD_OBJECT_NAMED)
+#define STRING_EMPTY(TEXT) ((TEXT == NULL) || (*TEXT == 0))
 
-amxd_status_t _comm_config_instance_cleanup(amxd_object_t* object, amxd_param_t* param, amxd_action_t reason,
-                                            const amxc_var_t* const args, amxc_var_t* const retval, void* priv);
+#define CORE "packet-interception"
 
-// Event handlers
-void _comm_config_start(const char* const sig_name,
-                        const amxc_var_t* const data,
-                        void* const priv);
+typedef enum {
+    INTERCEPTION_DISABLED = 0,
+    INTERCEPTION_ENABLED,
+    INTERCEPTION_ERROR_MISCONFIG,
+    INTERCEPTION_ERROR
+} status_t;
 
-void _comm_config_stop(const char* const sig_name,
-                       const amxc_var_t* const event_data,
-                       void* const priv);
+typedef struct {
+    status_t status;
+    amxd_object_t* object;
+} common_t;
 
-void _comm_config_added(const char* const sig_name,
-                        const amxc_var_t* const data,
-                        void* const priv);
+int _socket_config_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 
-void _comm_config_changed(const char* const sig_name,
-                          const amxc_var_t* const data,
-                          void* const priv);
+amxd_dm_t* PRIVATE socket_get_dm(void);
+amxo_parser_t* PRIVATE socket_get_parser(void);
+amxm_module_t* PRIVATE socket_get_module(void);
 
-// Others
-amxd_object_t* comm_config_template(amxd_dm_t* dm);
-int comm_config_cleanup(amxd_object_t* templ, amxd_object_t* instance, void* priv);
+void set_status(common_t* c, status_t status);
+const char* object_da_string(amxd_object_t* const object, const char* name);
 
-#endif // __DM_COMMUNICATIONCONFIG_H__
+#endif // __MOD_COMM_SOCKET_H__

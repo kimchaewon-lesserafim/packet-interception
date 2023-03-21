@@ -64,36 +64,25 @@
 #define __TEST_MOCK_H__
 
 #include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
 #include <amxp/amxp.h>
 
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_object.h>
 
 #include <amxo/amxo.h>
-
 #include <amxb/amxb.h>
 
-#include <mock.h>
-
+#ifndef UNUSED
 #define UNUSED __attribute__((unused))
-#define CONSTRUCTOR __attribute__((constructor))
+#endif
 
-/* Only to be used within expect_check's rule_equal_check.
- * Treats NULL strings like empty strings.
- */
-#define string_equal(a, b) do { \
-        const char* aa = a; \
-        const char* bb = b; \
-        if(!aa) { aa = "";} \
-        if(!bb) { bb = "";} \
-        if(strcmp(aa, bb) != 0) { \
-            return 0; \
-        } \
-} while(0)
-
-amxd_dm_t* mock_init_dm(void);
+amxo_parser_t* mock_get_parser(void);
 amxd_dm_t* mock_get_dm(void);
-void mock_cleanup_dm(void);
+void mock_init(void);
+void mock_cleanup(void);
 
+void read_sigalrm(void);
+void handle_events(void);
 
 #endif

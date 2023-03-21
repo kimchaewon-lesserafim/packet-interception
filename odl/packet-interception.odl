@@ -67,11 +67,9 @@
 
     import-dbg = false;
 
-    // Default directories for modules and directories
+    // Default directories for modules
     directories = {
-        parser_module_dir = "/usr/lib/amx/packet-interception/modules/parser",
-        comm_config_module_dir = "/usr/lib/amx/packet-interception/modules/comm-controller",
-        comm_config_mib_dir = "/etc/amx/packet-interception/comm-config/mibs"
+        parser_module_dir = "/usr/lib/amx/packet-interception/modules/parser"
     };
 
     odl = {
@@ -134,6 +132,8 @@ import "mod-dmext.so";
 import "${name}.so" as packet-interception;
 
 include "${definition_file}";
+
+include "socket.odl"; // includes socket communication config
 
 %define {
     entry-point packet-interception.packetinterception_main;

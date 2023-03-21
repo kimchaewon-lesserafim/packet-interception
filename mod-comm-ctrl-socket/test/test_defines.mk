@@ -3,9 +3,11 @@ MACHINE = $(shell $(CC) -dumpmachine)
 SRCDIR = $(realpath ../../src)
 OBJDIR = $(realpath ../../../output/$(MACHINE)/coverage)
 INCDIR = $(realpath ../../include_priv )
+MOCK_SRCDIR = $(realpath ../mocks/)
 
 HEADERS = $(wildcard $(INCDIR)/$(TARGET)/*.h)
-SOURCES = $(wildcard $(SRCDIR)/*.c) 
+SOURCES = $(wildcard $(SRCDIR)/*.c)  \
+		  $(wildcard $(MOCK_SRCDIR)/*.c)
 
 MOCK_WRAP = amxo_connection_add \
 			amxo_connection_remove \
