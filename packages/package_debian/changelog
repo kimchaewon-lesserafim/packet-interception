@@ -1,3 +1,9 @@
+packet-interception (0.0.7) unstable; urgency=medium
+
+  * [AMX][Packet-interception] Rework Communication Config
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 21 Mar 2023 10:23:29 +0000
+
 packet-interception (0.0.6) unstable; urgency=medium
 
   * Use defaults odl directory
