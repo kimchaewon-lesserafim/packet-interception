@@ -70,7 +70,6 @@
 typedef struct  {
     common_t common;
     communication_config_t* comm_config;
-    flags_t flag;
     uint64_t priority;
     amxc_llist_it_t it;
 } ic_comm_config_t;

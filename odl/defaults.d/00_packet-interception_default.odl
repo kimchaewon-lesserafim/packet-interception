@@ -69,6 +69,16 @@
                 parameter Protocol = UDP;
                 parameter DestPort = 53;
             }
+
+            instance add(Alias=HTTP) {
+                parameter Protocol = TCP;
+                parameter DestPort = 80;
+            }
+
+            instance add(Alias=HTTPS) {
+                parameter Protocol = TCP;
+                parameter DestPort = 443;
+            }
         }
 
         object PacketHandler {
@@ -83,8 +93,20 @@
             object Socket {
                 instance add(Alias=dns_socket) {
                     parameter Enable = 1;
-                    parameter Parser = "peafowl";
+                    parameter Parser = "";
                     parameter URI = "/tmp/dns_intercept";
+                }
+
+                instance add(Alias=http_socket) {
+                    parameter Enable = 1;
+                    parameter Parser = "";
+                    parameter URI = "/tmp/http_intercept";
+                }
+
+                instance add(Alias=https_socket) {
+                    parameter Enable = 1;
+                    parameter Parser = "";
+                    parameter URI = "/tmp/https_intercept";
                 }
             }
         }
@@ -104,6 +126,32 @@
                         object CommunicationConfig {
                             instance add(Alias=dns_socket) {
                                 parameter CommunicationConfig=dns_socket;
+                            }
+                        }
+                    }
+
+                    instance add(Alias=HTTP) {
+                        parameter Enable = 1;
+                        parameter Condition = HTTP;
+                        parameter NumberOfPackets = 3;
+                        parameter PacketHandler = default_handler;
+
+                        object CommunicationConfig {
+                            instance add(Alias=http_socket) {
+                                parameter CommunicationConfig=http_socket;
+                            }
+                        }
+                    }
+
+                    instance add(Alias=HTTPS) {
+                        parameter Enable = 1;
+                        parameter Condition = HTTPS;
+                        parameter NumberOfPackets = 3;
+                        parameter PacketHandler = default_handler;
+
+                        object CommunicationConfig {
+                            instance add(Alias=https_socket) {
+                                parameter CommunicationConfig=https_socket;
                             }
                         }
                     }

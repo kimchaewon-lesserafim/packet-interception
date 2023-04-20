@@ -73,7 +73,7 @@ typedef struct {
     amxc_llist_it_t it;
 } communication_config_t;
 
-bool comm_configs_send_packet(ic_condition_t* ic_cond, packet_id_t* packet, packet_data_t* data);
+bool comm_config_send_packet_next(ic_condition_t* ic_cond, packet_id_t* packet, packet_data_t* data, uint64_t* priority);
 bool comm_config_process_verdict(const communication_config_t* config, const packet_id_t* packet, const packet_verdict_t* verdict);
 
 communication_config_t* comm_config_find(const char* name);

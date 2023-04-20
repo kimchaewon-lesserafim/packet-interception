@@ -82,6 +82,7 @@ typedef struct {
     uint32_t mark;
     uint32_t connmark;
     uint32_t packet_nr;
+    uint64_t current_priority;
     char* payload;
     struct timeval timestamp;
     amxc_llist_t verdicts;
@@ -211,6 +212,10 @@ static void packet_handler_judge_packet_default(packet_handler_t* handler, nfque
     packet_info_update_verdict_stats(handler, &handler->default_verdict);
 
     packet_info_delete(info);
+
+    if(amxc_llist_is_empty(&handler->packets_llist)) {
+        amxp_timer_stop(handler->timer);
+    }
 }
 
 bool packet_handler_verdict_cb(packet_handler_t* handler, nfqueue_t* nfqueue, const packet_id_t* packet, const packet_verdict_t* verdict, uint32_t nr_of_packets) {
@@ -301,6 +306,7 @@ void packet_handler_packet_cb(nfqueue_t* nfqueue, nfqueue_packet_data_t* packet,
     packet_info_t* info = NULL;
     packet_id_t packet_id;
     packet_data_t packet_data;
+    uint64_t priority = 0;
 
     ic_cond = (ic_condition_t* ) priv;
     when_null(ic_cond, error);
@@ -358,8 +364,16 @@ void packet_handler_packet_cb(nfqueue_t* nfqueue, nfqueue_packet_data_t* packet,
             amxp_timer_start(handler->timer, handler->interval);
         }
 
-        if(!comm_configs_send_packet(ic_cond, &packet_id, &packet_data)) {
-            packet_handler_judge_packet_default(handler, nfqueue, info, ic_cond->nr_of_packets);
+        //TODO multiple comm configs
+        priority = info->current_priority;
+        while(comm_config_send_packet_next(ic_cond, &packet_id, &packet_data, &priority) == false) {
+            if(priority != info->current_priority) {
+                info->current_priority = priority;
+            } else {
+                SAH_TRACEZ_INFO(ME, "Could not send packet with any Communication Config");
+                packet_handler_judge_packet_default(handler, nfqueue, info, ic_cond->nr_of_packets);
+                break;
+            }
         }
     }
 

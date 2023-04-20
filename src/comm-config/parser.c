@@ -86,7 +86,7 @@ bool parser_parse(const char* parser, amxc_var_t* dest, amxc_var_t* data) {
     } else {
         res = amxm_execute_function(parser, parser, "packet-parser", data, dest);
         if(res) {
-            SAH_TRACEZ_ERROR(ME, "Could not execute function");
+            SAH_TRACEZ_INFO(ME, "Parsing packet failed");
             goto exit;
         }
     }

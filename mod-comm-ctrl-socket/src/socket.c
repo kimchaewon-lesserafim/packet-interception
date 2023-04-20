@@ -144,7 +144,7 @@ void socket_read_cb(UNUSED int fd, void* data) {
 
     memcpy(&verdict, (uint8_t*) verdict_tlv->value + verdict_tlv->offset, verdict_tlv->length);
 
-    SAH_TRACEZ_INFO(ME, "Received verdict [%d] for packet [%d;%d]", verdict.verdict, packet.group, packet.id);
+    SAH_TRACEZ_INFO(ME, "Received verdict [%d] for packet [%d][%d]", verdict.verdict, packet.group, packet.id);
 
     if(!socket_send_verdict(socket, &packet, &verdict)) {
         SAH_TRACEZ_ERROR(ME, "Could not apply verdict to packet");

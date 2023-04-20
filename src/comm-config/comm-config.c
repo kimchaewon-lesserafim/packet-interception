@@ -73,7 +73,7 @@
 #include <packet-interception/packet.h>
 #include <packet-interception/variant_packet_data.h>
 
-#define ME "comm-config"
+#define ME "comm_config"
 
 static amxc_llist_t comm_configs;
 
@@ -146,75 +146,44 @@ exit:
     return res;
 }
 
-bool comm_configs_send_packet(ic_condition_t* ic_cond, packet_id_t* packet, packet_data_t* data) {
+bool comm_config_send_packet_next(ic_condition_t* ic_cond, packet_id_t* packet, packet_data_t* data, uint64_t* priority) {
     amxc_var_t dest;
     amxc_var_t var_packet_data;
     ic_comm_config_t* ic_comm = NULL;
-    amxc_llist_it_t* it1 = NULL;
+    ic_comm_config_t* ic_comm_temp = NULL;
     communication_config_t* config = NULL;
-    const char* parser_temp;
+    const char* parser = NULL;
     bool ret = false;
 
     amxc_var_init(&var_packet_data);
+    amxc_var_init(&dest);
 
     when_null(ic_cond, exit);
     when_null(data, exit);
 
-    if(amxc_llist_is_empty(&ic_cond->comm_configs)) {
-        SAH_TRACEZ_INFO(ME, "No Communication Configs to send data too");
-        goto exit;
+    amxc_llist_for_each(it, &ic_cond->comm_configs) {
+        ic_comm_temp = amxc_llist_it_get_data(it, ic_comm_config_t, it);
+
+        if((!ic_comm || (ic_comm->priority > ic_comm_temp->priority)) && (ic_comm_temp->priority > *priority)) {
+            ic_comm = ic_comm_temp;
+        }
     }
+
+    when_null_trace(ic_comm, exit, INFO, "No Comm config to send too");
+    config = ic_comm->comm_config;
+    *priority = ic_comm->priority;
 
     amxc_var_set_packet_data_t(&var_packet_data, data);
+    parser = amxc_string_get(&config->parser, 0);
+    when_false_trace(parser_parse(parser, &dest, &var_packet_data), exit, INFO, "Could not parse packet");
 
-    //TODO change for sequential handling
+    amxc_var_dump(&dest, STDOUT_FILENO);
 
-    amxc_llist_for_each(it, &ic_cond->comm_configs) {
-        ic_comm = amxc_llist_it_get_data(it, ic_comm_config_t, it);
-        ic_comm->flag &= ~INTERCEPTION_MARKED;
-    }
-
-    amxc_llist_for_each(it, &ic_cond->comm_configs) {
-        ic_comm = amxc_llist_it_get_data(it, ic_comm_config_t, it);
-        if(!ic_comm || ic_comm->flag & INTERCEPTION_MARKED) {
-            continue;
-        }
-
-        config = ic_comm->comm_config;
-        if(!config) {
-            continue;
-        }
-
-        parser_temp = amxc_string_get(&config->parser, 0);
-
-        amxc_var_init(&dest);
-        parser_parse(parser_temp, &dest, &var_packet_data);
-
-        amxc_var_dump(&dest, STDOUT_FILENO);
-
-        for(it1 = it; it1; it1 = amxc_llist_it_get_next(it1)) {
-            ic_comm = amxc_llist_it_get_data(it, ic_comm_config_t, it);
-            if(!ic_comm || ic_comm->flag & INTERCEPTION_MARKED) {
-                continue;
-            }
-            config = ic_comm->comm_config;
-            if(!config) {
-                continue;
-            }
-
-            if(strcmp(parser_temp, amxc_string_get(&config->parser, 0)) == 0) {
-                ic_comm->flag |= INTERCEPTION_MARKED;
-                comm_config_send_packet(config, packet, &dest);
-            }
-        }
-
-        amxc_var_clean(&dest);
-    }
-
-    ret = true;
+    ret = comm_config_send_packet(config, packet, &dest);
 
 exit:
     amxc_var_clean(&var_packet_data);
+    amxc_var_clean(&dest);
     return ret;
 }
 

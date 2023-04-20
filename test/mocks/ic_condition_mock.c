@@ -99,6 +99,7 @@ void test_ic_condition_add_comm_config(communication_config_t* config) {
 
     ic_comm = calloc(1, sizeof(ic_comm_config_t));
     ic_comm->comm_config = config;
+    ic_comm->priority = 1;
 
     amxc_llist_append(&ic_cond->comm_configs, &ic_comm->it);
 }

@@ -280,7 +280,7 @@
                 *
                 * @version 1.0
                 */
-                %persistent uint64 Priority;
+                %persistent uint64 Priority = 1;
             }
         }
     }

@@ -79,7 +79,7 @@ int main(void) {
         cmocka_unit_test(test_packethandler_reply),
         cmocka_unit_test(test_packethandler_set_connmark),
         cmocka_unit_test(test_packethandler_timeout_connmark),
-        // cmocka_unit_test(test_packethandler_reply_connmark),
+        cmocka_unit_test(test_packethandler_reply_connmark),
         cmocka_unit_test(test_packethandler_dm_delete),
         cmocka_unit_test(test_comm_config_delete),
     };
