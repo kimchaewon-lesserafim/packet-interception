@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.0.8 - 2023-04-20(09:00:00 +0000)
+
+### Changes
+
+- [Packet Interception] Add support for HTTP(s) interception and parsing
+
 ## Release v0.0.7 - 2023-03-21(10:23:29 +0000)
 
 ### Changes

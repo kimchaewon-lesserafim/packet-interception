@@ -1,3 +1,9 @@
+packet-interception (0.0.8) unstable; urgency=medium
+
+  * [Packet Interception] Add support for HTTP(s) interception and parsing
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 20 Apr 2023 09:00:00 +0000
+
 packet-interception (0.0.7) unstable; urgency=medium
 
   * [AMX][Packet-interception] Rework Communication Config
