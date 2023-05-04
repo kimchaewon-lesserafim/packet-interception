@@ -85,6 +85,7 @@ typedef struct {
     uint32_t qnum_min;
     uint32_t qnum_max;
     uint32_t skiplog_mark;
+    uint32_t tcpreset_mark;
 } packetinterception_app_t;
 
 static packetinterception_app_t app;
@@ -131,6 +132,10 @@ uint32_t packetinterception_get_qnum_max(void) {
 
 uint32_t packetinterception_get_skiplog_mark(void) {
     return app.skiplog_mark;
+}
+
+uint32_t packetinterception_get_tcpreset_mark(void) {
+    return app.tcpreset_mark;
 }
 
 const char* object_da_string(amxd_object_t* const object, const char* name) {
@@ -182,6 +187,7 @@ static void packetinterception_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     app.qnum_min = GETP_UINT32(netfilter_queue, "queue_number_min");
     app.qnum_max = GETP_UINT32(netfilter_queue, "queue_number_max");
     app.skiplog_mark = GETP_UINT32(conntrack, "skiplog_mark");
+    app.tcpreset_mark = GETP_UINT32(conntrack, "tcp-reset_mark");
     app.common.object = amxd_dm_findf(dm, "PacketInterception");
 
     amxm_module_register(&app.mod, so, ME);

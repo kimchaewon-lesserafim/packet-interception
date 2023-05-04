@@ -83,6 +83,7 @@ typedef struct {
     uint32_t connmark;
     uint32_t packet_nr;
     uint64_t current_priority;
+    uint8_t tcp_state;
     char* payload;
     struct timeval timestamp;
     amxc_llist_t verdicts;
@@ -187,21 +188,35 @@ static uint32_t packet_handler_determine_mark(uint32_t packet_mark, uint32_t ver
 static bool packet_handler_judge_packet(nfqueue_t* nfqueue, const packet_info_t* info, const packet_verdict_t* verdict, uint32_t nr_of_packets) {
     uint32_t mark = 0;
     uint32_t connmark = 0;
+    uint32_t pkt_verdict = verdict->verdict;
     bool ret = false;
 
     mark = packet_handler_determine_mark(info->mark, verdict->mark, verdict->mark_mask);
     connmark = packet_handler_determine_mark(info->connmark, verdict->connmark, verdict->connmark_mask);
 
+    if(pkt_verdict == NF_DROP) {
+        if((info->tcp_state != TCP_CONNTRACK_NONE) && (info->tcp_state != TCP_CONNTRACK_SYN_SENT)) {
+            // Let the packet pass, it will be catched by the tcp-reset iptables rule using connmark.
+            pkt_verdict = NF_ACCEPT;
+            connmark |= packetinterception_get_tcpreset_mark();
+        }
+    }
+
+    if(info->tcp_state == TCP_CONNTRACK_SYN_SENT) {
+        // Make sure new TCP connections are not reset because of previous set connmark.
+        connmark &= ~packetinterception_get_tcpreset_mark();
+    }
+
     if(info->packet_nr < nr_of_packets) {
-        connmark = packet_handler_determine_mark(connmark, packetinterception_get_skiplog_mark(), packetinterception_get_skiplog_mark());
+        connmark |= packetinterception_get_skiplog_mark();
     } else {
-        connmark = packet_handler_determine_mark(connmark, ~packetinterception_get_skiplog_mark(), packetinterception_get_skiplog_mark());
+        connmark &= ~packetinterception_get_skiplog_mark();
     }
 
     if(connmark != info->connmark) {
-        ret = nfqueue_judge_packet_connmark(nfqueue, info->packetid, verdict->verdict, mark, connmark);
+        ret = nfqueue_judge_packet_connmark(nfqueue, info->packetid, pkt_verdict, mark, connmark);
     } else {
-        ret = nfqueue_judge_packet(nfqueue, info->packetid, verdict->verdict, true, mark);
+        ret = nfqueue_judge_packet(nfqueue, info->packetid, pkt_verdict, true, mark);
     }
 
     return ret;
@@ -357,6 +372,10 @@ void packet_handler_packet_cb(nfqueue_t* nfqueue, nfqueue_packet_data_t* packet,
 
         //TODO this should sometimes be packets_orig, packets_reply or packets_orig + packets_reply
         info->packet_nr = packet->conntrack.packets_orig;
+
+        if(packet->conntrack.l4protocol == 6) {
+            info->tcp_state = packet->conntrack.tcp_state;
+        }
 
         memcpy(&info->timestamp, &packet->timestamp, sizeof(struct timeval));
         amxc_llist_append(&handler->packets_llist, &info->it);

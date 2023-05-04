@@ -105,7 +105,8 @@
     };
 
     conntrack = {
-        skiplog_mark = 1
+        skiplog_mark = 1,
+        tcp-reset_mark = 2
     };
 
     sahtrace = {

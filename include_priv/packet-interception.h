@@ -104,6 +104,7 @@ amxm_module_t* PRIVATE packetinterception_get_module(void);
 uint32_t packetinterception_get_qnum_min(void);
 uint32_t packetinterception_get_qnum_max(void);
 uint32_t packetinterception_get_skiplog_mark(void);
+uint32_t packetinterception_get_tcpreset_mark(void);
 
 void set_status(common_t* c, status_t status);
 
