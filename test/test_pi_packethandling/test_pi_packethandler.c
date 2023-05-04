@@ -165,9 +165,10 @@ void test_packethandler_timeout(UNUSED void** state) {
     packet.group = 5;
     packet.id = 3;
     packet.mark = 0;
+    packet.conntrack.mark = 0;
+    packet.conntrack.l4protocol = 17;
     packet.payload = (unsigned char*) payload;
     packet.payload_len = strlen(payload);
-    packet.conntrack.mark = 0;
 
     // Check if the mock comm config will send out the packet
     expect_string(dummy_send_packet, name, "dummy_1");
@@ -222,6 +223,7 @@ void test_packethandler_reply(UNUSED void** state) {
     packet.id = 4;
     packet.mark = 0;
     packet.conntrack.mark = 0;
+    packet.conntrack.l4protocol = 17;
     packet.payload = (unsigned char*) payload;
     packet.payload_len = strlen(payload);
 
@@ -311,6 +313,7 @@ void test_packethandler_timeout_connmark(UNUSED void** state) {
     packet.group = 5;
     packet.id = 3;
     packet.mark = 0;
+    packet.conntrack.l4protocol = 17;
     packet.payload = (unsigned char*) payload;
     packet.payload_len = strlen(payload);
     packet.conntrack.mark = 0;
@@ -368,6 +371,7 @@ void test_packethandler_reply_connmark(UNUSED void** state) {
     packet.id = 4;
     packet.mark = 0;
     packet.conntrack.mark = 6;
+    packet.conntrack.l4protocol = 17;
     packet.payload = (unsigned char*) payload;
     packet.payload_len = strlen(payload);
 
