@@ -1,6 +1,8 @@
 variables:
-  BUILD_DEPS: libamxc libamxp libamxd libamxb libamxo libamxm libamxp libamxj sah-lib-sahtrace-dev mod-dmext libfwrules libfwinterface sah-lib-ipat-dev libimtp libnetmodel libnetlink-utils libpacket-interception
   BUILD_TARGET: packet-interception
+  PC_PACKAGE_DEPS: libamxc libamxp libamxd libamxb libamxo libamxm libamxp libamxj sah-lib-sahtrace-dev mod-dmext libfwrules libfwinterface sah-lib-ipat-dev libimtp libnetmodel libnetlink-utils libpacket-interception libnetfilter-conntrack-dev
+  PC_RUN_TEST: "on"
+  PC_DOC_CHECK: "off"
 
 include:
   - remote: 'https://gitlab.com/soft.at.home/ci/gitlab-ci/raw/main/ambiorix-default-pipeline.yml'
