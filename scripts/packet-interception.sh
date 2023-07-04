@@ -9,8 +9,12 @@ case $1 in
     start|boot)
         ${name} -D /etc/amx/packet-interception/packet-interception.odl
         ;;
-    stop)
-        kill 'cat /var/run/packet-interception.pid'
+    stop|shutdown)
+        if [ -f /var/run/${name}.pid ]; then
+            kill `cat /var/run/${name}.pid`
+        else
+            killall ${name}
+        fi
         ;;
     restart)
         $0 stop
