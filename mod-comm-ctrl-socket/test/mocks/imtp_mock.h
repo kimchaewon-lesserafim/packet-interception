@@ -67,8 +67,8 @@ int __wrap_imtp_connection_connect(imtp_connection_t** icon, char* from_uri, cha
 int __wrap_imtp_connection_listen(imtp_connection_t** icon, const char* uri, imtp_connection_accept_cb_t fn);
 int __wrap_imtp_connection_accept(imtp_connection_t* icon);
 void __wrap_imtp_connection_delete(imtp_connection_t** icon);
-int __wrap_imtp_connection_read(imtp_connection_t* icon, imtp_tlv_t** itlv);
-int __wrap_imtp_connection_write(imtp_connection_t* icon, imtp_tlv_t* itlv);
+int __wrap_imtp_connection_read_frame(imtp_connection_t* icon, imtp_frame_t** frame);
+int __wrap_imtp_connection_write_frame(imtp_connection_t* icon, imtp_frame_t* frame);
 imtp_connection_t* __wrap_imtp_connection_get_con(int fd);
 
 #endif // __TEST_IMTP_MOCK_H__

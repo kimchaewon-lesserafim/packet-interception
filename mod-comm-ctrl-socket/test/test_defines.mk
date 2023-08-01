@@ -15,8 +15,8 @@ MOCK_WRAP = amxo_connection_add \
 			imtp_connection_listen \
 			imtp_connection_accept \
 			imtp_connection_delete \
-			imtp_connection_read \
-			imtp_connection_write \
+			imtp_connection_read_frame \
+			imtp_connection_write_frame \
 			imtp_connection_get_con
 
 WRAP_FUNC=-Wl,--wrap=

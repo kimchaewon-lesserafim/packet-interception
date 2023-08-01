@@ -67,7 +67,7 @@
 
 #include "socket.h"
 
-#include <imtp/imtp_message.h>
+#include <imtp/imtp_frame.h>
 
 #include <yajl/yajl_gen.h>
 #include <amxj/amxj_variant.h>
@@ -105,7 +105,7 @@ exit:
 
 void socket_read_cb(UNUSED int fd, void* data) {
     socket_config_t* socket = (socket_config_t*) data;
-    imtp_tlv_t* head = NULL;
+    imtp_frame_t* frame = NULL;
     const imtp_tlv_t* packet_tlv = NULL;
     const imtp_tlv_t* verdict_tlv = NULL;
     packet_id_t packet;
@@ -114,7 +114,7 @@ void socket_read_cb(UNUSED int fd, void* data) {
 
     when_null(socket, exit);
 
-    ret = imtp_connection_read(socket->accepted_conn, &head);
+    ret = imtp_connection_read_frame(socket->accepted_conn, &frame);
     if(ret < 0) {
         SAH_TRACEZ_ERROR(ME, "Could not read data, closing socket");
         amxo_connection_remove(socket_get_parser(), imtp_connection_get_fd(socket->accepted_conn));
@@ -128,7 +128,7 @@ void socket_read_cb(UNUSED int fd, void* data) {
         goto exit;
     }
 
-    packet_tlv = imtp_message_get_first_tlv(head, imtp_tlv_type_packet_id);
+    packet_tlv = imtp_frame_get_first_tlv(frame, imtp_tlv_type_packet_id);
     if(!packet_tlv) {
         SAH_TRACEZ_ERROR(ME, "Data did not not contain Packet");
         goto exit;
@@ -136,7 +136,7 @@ void socket_read_cb(UNUSED int fd, void* data) {
 
     memcpy(&packet, (uint8_t*) packet_tlv->value + packet_tlv->offset, packet_tlv->length);
 
-    verdict_tlv = imtp_message_get_first_tlv(head, imtp_tlv_type_packet_verdict);
+    verdict_tlv = imtp_frame_get_first_tlv(frame, imtp_tlv_type_packet_verdict);
     if(!verdict_tlv) {
         SAH_TRACEZ_ERROR(ME, "Data did not not contain Packet Verdict");
         goto exit;
@@ -151,11 +151,11 @@ void socket_read_cb(UNUSED int fd, void* data) {
     }
 
 exit:
-    imtp_tlv_delete(&head);
+    imtp_frame_delete(&frame);
     return;
 }
 
-static bool socket_config_add_packetdata_msg(imtp_tlv_t* itlv, packet_data_t* data) {
+static bool socket_config_add_packetdata_msg(imtp_frame_t* frame, packet_data_t* data) {
     imtp_tlv_t* nl_data = NULL;
     imtp_tlv_t* payload = NULL;
     int retval = -1;
@@ -167,10 +167,10 @@ static bool socket_config_add_packetdata_msg(imtp_tlv_t* itlv, packet_data_t* da
     retval = imtp_tlv_new(&payload, imtp_tlv_type_packet_payload, data->payload_len, data->payload, 0, IMTP_TLV_COPY);
     when_failed(retval, exit);
 
-    retval = imtp_tlv_add(itlv, nl_data);
+    retval = imtp_frame_tlv_add(frame, nl_data);
     when_failed(retval, exit);
 
-    retval = imtp_tlv_add(itlv, payload);
+    retval = imtp_frame_tlv_add(frame, payload);
     when_failed(retval, exit);
 
     ret = true;
@@ -183,7 +183,7 @@ exit:
     return ret;
 }
 
-static bool socket_config_add_JSON_msg(imtp_tlv_t* itlv, amxc_var_t* data) {
+static bool socket_config_add_JSON_msg(imtp_frame_t* frame, amxc_var_t* data) {
     amxc_var_t json_var;
     imtp_tlv_t* json_tlv = NULL;
     const char* json = NULL;
@@ -200,7 +200,7 @@ static bool socket_config_add_JSON_msg(imtp_tlv_t* itlv, amxc_var_t* data) {
     retval = imtp_tlv_new(&json_tlv, imtp_tlv_type_json, strlen(json), (void* ) json, 0, IMTP_TLV_COPY);
     when_failed(retval, exit);
 
-    retval = imtp_tlv_add(itlv, json_tlv);
+    retval = imtp_frame_tlv_add(frame, json_tlv);
     when_failed(retval, exit);
 
     ret = true;
@@ -213,35 +213,31 @@ exit:
     return ret;
 }
 
-static bool socket_config_create_message(imtp_tlv_t** itlv, packet_id_t* packet) {
-    imtp_tlv_t* head = NULL;
+static bool socket_config_create_message(imtp_frame_t** frame, packet_id_t* packet) {
     imtp_tlv_t* packet_tlv = NULL;
     int retval = -1;
     bool ret = false;
 
-    retval = imtp_tlv_new(&head, imtp_tlv_type_head, 0, NULL, 0, IMTP_TLV_TAKE);
+    retval = imtp_frame_new(frame);
     when_failed(retval, exit);
 
     retval = imtp_tlv_new(&packet_tlv, imtp_tlv_type_packet_id, sizeof(packet_id_t), packet, 0, IMTP_TLV_COPY);
     when_failed(retval, exit);
 
-    retval = imtp_tlv_add(head, packet_tlv);
+    retval = imtp_frame_tlv_add(*frame, packet_tlv);
     when_failed(retval, exit);
-
-    *itlv = head;
 
     ret = true;
 
 exit:
     if(!ret) {
-        imtp_tlv_delete(&head);
-        imtp_tlv_delete(&packet_tlv);
+        imtp_frame_delete(frame);
     }
     return ret;
 }
 
 bool socket_config_send(socket_config_t* socket, packet_id_t* packet, amxc_var_t* data) {
-    imtp_tlv_t* itlv = NULL;
+    imtp_frame_t* frame = NULL;
     bool ret = false;
 
     when_null(socket, exit);
@@ -252,23 +248,23 @@ bool socket_config_send(socket_config_t* socket, packet_id_t* packet, amxc_var_t
         goto exit;
     }
 
-    ret = socket_config_create_message(&itlv, packet);
+    ret = socket_config_create_message(&frame, packet);
     when_false(ret, exit);
 
     if(amxc_var_type_of(data) == AMXC_VAR_ID_PACKET_DATA) {
-        ret = socket_config_add_packetdata_msg(itlv, data->data.data);
+        ret = socket_config_add_packetdata_msg(frame, data->data.data);
     } else {
-        ret = socket_config_add_JSON_msg(itlv, data);
+        ret = socket_config_add_JSON_msg(frame, data);
     }
 
     when_false(ret, exit);
 
-    imtp_connection_write(socket->accepted_conn, itlv);
+    imtp_connection_write_frame(socket->accepted_conn, frame);
 
     ret = true;
 
 exit:
-    imtp_tlv_delete(&itlv);
+    imtp_frame_delete(&frame);
     return ret;
 }
 

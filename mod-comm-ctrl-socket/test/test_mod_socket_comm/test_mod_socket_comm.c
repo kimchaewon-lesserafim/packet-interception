@@ -304,9 +304,9 @@ void test_socket_send(UNUSED void** state) {
     amxc_var_add_key(cstring_t, data, "INFO", "Hello World");
 
     // Expect a write to the imtp connection.
-    expect_any(__wrap_imtp_connection_write, icon);
-    expect_any(__wrap_imtp_connection_write, itlv);
-    will_return(__wrap_imtp_connection_write, 0);
+    expect_any(__wrap_imtp_connection_write_frame, icon);
+    expect_any(__wrap_imtp_connection_write_frame, frame);
+    will_return(__wrap_imtp_connection_write_frame, 0);
 
     // Send out the mock packet and data.
     assert_int_equal(amxm_execute_function("self", "socket", "send-packet", &args, &ret), 0);
@@ -319,12 +319,12 @@ void test_socket_read(UNUSED void** state) {
     amxd_object_t* object = NULL;
 
     // Expect a read from the imtp connection
-    expect_any(__wrap_imtp_connection_read, icon);
-    expect_any(__wrap_imtp_connection_read, itlv);
-    will_return(__wrap_imtp_connection_read, 6);
-    will_return(__wrap_imtp_connection_read, 5);
-    will_return(__wrap_imtp_connection_read, 1);
-    will_return(__wrap_imtp_connection_read, 1);
+    expect_any(__wrap_imtp_connection_read_frame, icon);
+    expect_any(__wrap_imtp_connection_read_frame, frame);
+    will_return(__wrap_imtp_connection_read_frame, 6);
+    will_return(__wrap_imtp_connection_read_frame, 5);
+    will_return(__wrap_imtp_connection_read_frame, 1);
+    will_return(__wrap_imtp_connection_read_frame, 1);
 
     // Expect the response cb will be called
     expect_value(dummy_entry_verdict, id, 5);

@@ -133,17 +133,17 @@ imtp_connection_t* __wrap_imtp_connection_get_con(int fd) {
     return icon;
 }
 
-int __wrap_imtp_connection_read(imtp_connection_t* icon, imtp_tlv_t** itlv) {
+int __wrap_imtp_connection_read_frame(imtp_connection_t* icon, imtp_frame_t** frame) {
     imtp_tlv_t* tlv_packet = NULL;
     imtp_tlv_t* tlv_verdict = NULL;
     packet_id_t packet;
     packet_verdict_t verdict;
 
     check_expected(icon);
-    check_expected(itlv);
+    check_expected(frame);
 
     assert_non_null(icon);
-    assert_non_null(itlv);
+    assert_non_null(frame);
 
     packet.group = mock_type(int);
     packet.id = mock_type(int);
@@ -154,18 +154,18 @@ int __wrap_imtp_connection_read(imtp_connection_t* icon, imtp_tlv_t** itlv) {
     verdict.connmark = 0;
     verdict.connmark_mask = 0;
 
-    imtp_tlv_new(itlv, imtp_tlv_type_head, 0, NULL, 0, IMTP_TLV_TAKE);
+    imtp_frame_new(frame);
     imtp_tlv_new(&tlv_packet, imtp_tlv_type_packet_id, sizeof(packet_id_t), &packet, 0, IMTP_TLV_COPY);
-    imtp_tlv_add(*itlv, tlv_packet);
+    imtp_frame_tlv_add(*frame, tlv_packet);
     imtp_tlv_new(&tlv_verdict, imtp_tlv_type_packet_verdict, sizeof(packet_verdict_t), &verdict, 0, IMTP_TLV_COPY);
-    imtp_tlv_add(*itlv, tlv_verdict);
+    imtp_frame_tlv_add(*frame, tlv_verdict);
 
     return 0;
 }
 
-int __wrap_imtp_connection_write(imtp_connection_t* icon, imtp_tlv_t* itlv) {
+int __wrap_imtp_connection_write_frame(imtp_connection_t* icon, imtp_frame_t* frame) {
     check_expected_ptr(icon);
-    check_expected_ptr(itlv);
+    check_expected_ptr(frame);
 
     return mock_type(int);
 }
