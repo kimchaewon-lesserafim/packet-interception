@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.0.11 - 2023-09-11(06:44:02 +0000)
+
+### Changes
+
+- [AMX][IMTP] Use new libimtp APIs
+
 ## Release v0.0.10 - 2023-07-04(15:08:13 +0000)
 
 ### Fixes

@@ -1,3 +1,9 @@
+packet-interception (0.0.11) unstable; urgency=medium
+
+  * [AMX][IMTP] Use new libimtp APIs
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 11 Sep 2023 06:44:02 +0000
+
 packet-interception (0.0.10) unstable; urgency=medium
 
   * Init script has no shutdown function
