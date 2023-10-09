@@ -1,3 +1,9 @@
+packet-interception (0.0.12) unstable; urgency=medium
+
+  * [ServiceIdentification] Increase performance
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 09 Oct 2023 08:42:25 +0000
+
 packet-interception (0.0.11) unstable; urgency=medium
 
   * [AMX][IMTP] Use new libimtp APIs
