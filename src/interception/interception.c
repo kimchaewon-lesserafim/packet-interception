@@ -250,6 +250,7 @@ static bool interception_config_delete(interception_config_t* config) {
 
     //NOTE: There is no API yet to delete a chain
 
+    config->common.object->priv = NULL;
     free(config);
 exit:
     return true;

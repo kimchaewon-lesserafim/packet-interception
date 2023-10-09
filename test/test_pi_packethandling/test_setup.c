@@ -154,6 +154,9 @@ int test_packethandling_setup(UNUSED void** state) {
     assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_added", AMXO_FUNC(_handler_added)), 0);
     assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_changed", AMXO_FUNC(_handler_changed)), 0);
 
+    amxo_resolver_ftab_add(&parser, "packetinterception_start", AMXO_FUNC(_packetinterception_start));
+    amxo_resolver_ftab_add(&parser, "packetinterception_enabled_changed", AMXO_FUNC(_packetinterception_enabled_changed));
+
     //checks
     assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_check_mark", AMXO_FUNC(_handler_check_mark)), 0);
 

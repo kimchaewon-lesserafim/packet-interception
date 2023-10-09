@@ -175,6 +175,9 @@ int test_ic_setup(UNUSED void** state) {
     amxo_resolver_ftab_add(&parser, "cond_added", AMXO_FUNC(_cond_added));
     amxo_resolver_ftab_add(&parser, "cond_changed", AMXO_FUNC(_cond_changed));
 
+    amxo_resolver_ftab_add(&parser, "packetinterception_start", AMXO_FUNC(_packetinterception_start));
+    amxo_resolver_ftab_add(&parser, "packetinterception_enabled_changed", AMXO_FUNC(_packetinterception_enabled_changed));
+
     //checks
     amxo_resolver_ftab_add(&parser, "cond_check_IP", AMXO_FUNC(_cond_check_IP));
     amxo_resolver_ftab_add(&parser, "cond_list_check_protocol", AMXO_FUNC(_cond_list_check_protocol));
@@ -190,6 +193,9 @@ int test_ic_setup(UNUSED void** state) {
     assert_int_equal(_packetinterception_main(0, dm, &parser), 0);
     amxp_sigmngr_emit_signal(&dm->sigmngr, "app:start", NULL);
 
+    handle_events();
+
+    amxo_parser_parse_string(&parser, "include 'test_pi_interception_defaults.odl';", root_obj);
     handle_events();
 
     setup_test_rules();

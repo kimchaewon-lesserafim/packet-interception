@@ -131,9 +131,7 @@ static bool comm_config_send_packet(communication_config_t* config, packet_id_t*
     amxc_var_add_key(uint16_t, &args, "ID", packet->id);
     amxc_var_add_key(uint32_t, &args, "Group", packet->group);
     data_var = amxc_var_add_new_key(&args, "Data");
-    amxc_var_copy(data_var, data);
-
-    SAH_TRACEZ_INFO(ME, "Module name [%s]", amxc_string_get(&config->module, 0));
+    amxc_var_move(data_var, data);
 
     when_failed_trace(amxm_execute_function("self", amxc_string_get(&config->module, 0), "send-packet", &args, &ret),
                       exit, ERROR, "Could not send packet");
@@ -169,15 +167,14 @@ bool comm_config_send_packet_next(ic_condition_t* ic_cond, packet_id_t* packet, 
         }
     }
 
-    when_null_trace(ic_comm, exit, INFO, "No Comm config to send too");
+    when_null(ic_comm, exit);
     config = ic_comm->comm_config;
     *priority = ic_comm->priority;
 
     amxc_var_set_packet_data_t(&var_packet_data, data);
     parser = amxc_string_get(&config->parser, 0);
-    when_false_trace(parser_parse(parser, &dest, &var_packet_data), exit, INFO, "Could not parse packet");
-
-    amxc_var_dump(&dest, STDOUT_FILENO);
+    when_false(parser_parse(parser, &dest, &var_packet_data), exit);
+    //when_false_trace(parser_parse(parser, &dest, &var_packet_data), exit, INFO, "Could not parse packet");
 
     ret = comm_config_send_packet(config, packet, &dest);
 

@@ -73,6 +73,8 @@
     };
 
     odl = {
+        dm-load = true,
+        load-dm-events = true,
         dm-save = true,
         dm-save-on-changed = true,
         dm-save-delay = 1000,
@@ -123,7 +125,8 @@
         "comm_config",
         "ic_comm_config",
         "parser",
-        "socket"
+        "socket",
+        "peafowl"
     ];
 }
 

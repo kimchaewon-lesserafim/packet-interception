@@ -326,14 +326,11 @@ void packet_handler_packet_cb(nfqueue_t* nfqueue, nfqueue_packet_data_t* packet,
     ic_cond = (ic_condition_t* ) priv;
     when_null(ic_cond, error);
 
-    SAH_TRACEZ_INFO(ME, "Packet has group [%d], id [%d], mark [%d]", packet->group, packet->id, packet->mark);
-
     // NOTE: NFQUEUE timestamp is NOK. This should be fixed in the kernel
     gettimeofday(&packet->timestamp, NULL);
 
     handler = ic_cond->handler;
     if(!handler || (handler->common.status != INTERCEPTION_ENABLED)) {
-        SAH_TRACEZ_INFO(ME, "No enabled handler found, accepting the packet");
         nfqueue_judge_packet(nfqueue, packet->id, NF_ACCEPT, false, 0);
     } else {
         info = packet_info_create(packet);
@@ -389,7 +386,6 @@ void packet_handler_packet_cb(nfqueue_t* nfqueue, nfqueue_packet_data_t* packet,
             if(priority != info->current_priority) {
                 info->current_priority = priority;
             } else {
-                SAH_TRACEZ_INFO(ME, "Could not send packet with any Communication Config");
                 packet_handler_judge_packet_default(handler, nfqueue, info, ic_cond->nr_of_packets);
                 break;
             }

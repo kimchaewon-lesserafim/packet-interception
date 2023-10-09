@@ -75,7 +75,6 @@
 static amxc_llist_t ic_cond_llist;
 static amxc_llist_t bypass_cond_llist;
 static bool ic_cond_init = false;
-static amxp_timer_t* implement_timer = NULL;
 
 static bool ic_condition_append(ic_condition_t* ic_cond) {
     ic_condition_t* ref = NULL;
@@ -212,6 +211,7 @@ static void ic_condition_delete(ic_condition_t* ic_cond) {
     //Interception Comm configs will be deleted by object destroy handler
     amxc_llist_clean(&ic_cond->comm_configs, NULL);
 
+    ic_cond->common.object->priv = NULL;
     free(ic_cond);
 }
 
@@ -422,16 +422,8 @@ bool ic_condition_implement_changes(void) {
     return true;
 }
 
-static void ic_condition_implement_changes_deferred(UNUSED amxp_timer_t* timer, UNUSED void* priv) {
+static void ic_condition_implement_changes_deferred(UNUSED const amxc_var_t* const data, UNUSED void* const priv) {
     ic_condition_implement_changes();
-}
-
-void ic_condition_implement_changes_defer(void) {
-    if(!implement_timer) {
-        amxp_timer_new(&implement_timer, ic_condition_implement_changes_deferred, NULL);
-    }
-
-    amxp_timer_start(implement_timer, 0);
 }
 
 static bool ic_condition_condition_changed_list(condition_t* condition, amxc_llist_t* list, flags_t flag) {
@@ -483,7 +475,7 @@ bool ic_condition_condition_changed(condition_t* condition, flags_t flag) {
     ret |= ic_condition_condition_changed_list(condition, &bypass_cond_llist, flag);
 
     if(ret) {
-        ic_condition_implement_changes_defer();
+        amxp_sigmngr_deferred_call(NULL, ic_condition_implement_changes_deferred, NULL, NULL);
     }
 
 exit:

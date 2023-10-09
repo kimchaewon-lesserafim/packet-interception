@@ -131,7 +131,7 @@ out:
 }
 
 static void socket_config_main_init(amxd_dm_t* dm, amxo_parser_t* parser) {
-    amxm_shared_object_t* so = amxm_so_get_current();
+    amxm_shared_object_t* so = amxm_get_so("self");
 
     app.dm = dm;
     app.parser = parser;

@@ -81,12 +81,10 @@ bool parser_parse(const char* parser, amxc_var_t* dest, amxc_var_t* data) {
     when_null(parser, exit);
 
     if(STRING_EMPTY(parser)) {
-        SAH_TRACEZ_INFO(ME, "Sending raw data");
         amxc_var_copy(dest, data);
     } else {
         res = amxm_execute_function(parser, parser, "packet-parser", data, dest);
         if(res) {
-            SAH_TRACEZ_INFO(ME, "Parsing packet failed");
             goto exit;
         }
     }

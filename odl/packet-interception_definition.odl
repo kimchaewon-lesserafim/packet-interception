@@ -91,15 +91,14 @@
             default "Disabled";
         }
 
-        /**
-        * This object contains interception settings for the packet interception component.
-        *
-        * @version 1.0
-        */
-        %persistent object Interception[] {
-            counted with InterceptionNumberOfEntries;
-        }
-
+        /** IMPORTANT:
+            The order in which the sub-objects are defined is important.
+            The saved odl file (boot persistent) will be saved in the order
+            the objects are defined.
+            When loaded and the instances are added the events will be emitted
+            in the same order. If the events are another order the initialization
+            at start-up may fail.
+         */
         /**
         * This object contains conditions for Interception and Bypass configs.
         * It defines which packets should be intercepted or bypassed for these configs.
@@ -127,12 +126,24 @@
         * @version 1.0
         */
         %persistent object CommunicationConfig;
+
+        /**
+        * This object contains interception settings for the packet interception component.
+        *
+        * @version 1.0
+        */
+        %persistent object Interception[] {
+            counted with InterceptionNumberOfEntries;
+        }
+
     }
 }
 
 %populate {
-     on event "dm:object-changed" call packetinterception_enabled_changed
+    on event "dm:object-changed" call packetinterception_enabled_changed
         filter 'path matches "PacketInterception\.$" && contains("parameters.Enable")';
+
+    on event "app:start" call packetinterception_start;
 }
 
 include "comm-config/comm-config.odl";

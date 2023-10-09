@@ -4,10 +4,6 @@
         "."
     ];
 
-    odl = {
-        dm-defaults = "../../test/test_pi_interception/defaults.d/"
-    };
-
     iptables_chains = {
         INPUT = INPUT_INTERCEPT,
         INPUT6 = INPUT6_INTERCEPT,

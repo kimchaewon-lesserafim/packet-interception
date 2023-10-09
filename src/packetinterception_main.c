@@ -106,6 +106,19 @@ void _packetinterception_enabled_changed(UNUSED const char* const sig_name,
     packet_handler_activate_deactivate_all(app.enable);
 }
 
+void _packetinterception_start(UNUSED const char* const sig_name,
+                               UNUSED const amxc_var_t* const data,
+                               UNUSED void* const priv) {
+    parser_init();
+
+    app.enable = amxd_object_get_value(bool, app.common.object, "Enable", NULL);
+    if(app.enable) {
+        set_status(&app.common, INTERCEPTION_ENABLED);
+    } else {
+        set_status(&app.common, INTERCEPTION_DISABLED);
+    }
+}
+
 bool packetinterception_get_enable(void) {
     return app.enable;
 }
@@ -206,18 +219,6 @@ static void packetinterception_init(amxd_dm_t* dm, amxo_parser_t* parser) {
 
     netmodel_initialize();
 
-    // Load defaults
-    amxo_parser_parse_string(parser, "include '${odl.dm-defaults}';", amxd_dm_get_root(dm));
-
-    parser_init();
-
-    app.enable = amxd_object_get_value(bool, app.common.object, "Enable", NULL);
-    if(app.enable) {
-        set_status(&app.common, INTERCEPTION_ENABLED);
-    } else {
-        set_status(&app.common, INTERCEPTION_DISABLED);
-    }
-
     SAH_TRACEZ_INFO(ME, "started");
 }
 
@@ -229,6 +230,7 @@ static void packetinterception_exit(amxd_dm_t* dm UNUSED, amxo_parser_t* parser 
 
     comm_config_cleanup();
     netmodel_cleanup();
+    amxm_close_all();
     SAH_TRACEZ_INFO(ME, "stopped");
 }
 
