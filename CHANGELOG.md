@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.0.13 - 2023-11-13(12:13:21 +0000)
+
+### Other
+
+- CLONE - [Packet Interception] remove peafowl references
+
 ## Release v0.0.12 - 2023-10-09(08:42:24 +0000)
 
 ### Changes
