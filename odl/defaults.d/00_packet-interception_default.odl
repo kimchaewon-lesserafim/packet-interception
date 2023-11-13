@@ -79,6 +79,11 @@
                 parameter Protocol = TCP;
                 parameter DestPort = 443;
             }
+
+            instance add(Alias=QUIC) {
+                parameter Protocol = UDP;
+                parameter DestPort = 443;
+            }
         }
 
         object PacketHandler {
@@ -107,6 +112,12 @@
                     parameter Enable = 1;
                     parameter Parser = "";
                     parameter URI = "/tmp/https_intercept";
+                }
+
+                instance add(Alias=quic_socket) {
+                    parameter Enable = 1;
+                    parameter Parser = "";
+                    parameter URI = "/tmp/quic_intercept";
                 }
             }
         }
@@ -152,6 +163,19 @@
                         object CommunicationConfig {
                             instance add(Alias=https_socket) {
                                 parameter CommunicationConfig=https_socket;
+                            }
+                        }
+                    }
+
+                    instance add(Alias=QUIC) {
+                        parameter Enable = 1;
+                        parameter Condition = QUIC;
+                        parameter NumberOfPackets = 1;
+                        parameter PacketHandler = default_handler;
+
+                        object CommunicationConfig {
+                            instance add(Alias=quic_socket) {
+                                parameter CommunicationConfig=quic_socket;
                             }
                         }
                     }
