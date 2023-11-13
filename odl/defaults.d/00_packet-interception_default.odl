@@ -88,7 +88,7 @@
         }
 
         object CommunicationConfig {
-            parameter SupportedParsers = "peafowl";
+            parameter SupportedParsers = "";
             
             object Socket {
                 instance add(Alias=dns_socket) {

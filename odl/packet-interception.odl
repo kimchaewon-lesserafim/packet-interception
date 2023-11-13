@@ -125,8 +125,7 @@
         "comm_config",
         "ic_comm_config",
         "parser",
-        "socket",
-        "peafowl"
+        "socket"
     ];
 }
 
