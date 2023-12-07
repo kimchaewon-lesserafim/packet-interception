@@ -1,3 +1,9 @@
+packet-interception (0.0.15) unstable; urgency=medium
+
+  * Issue: HOP-5095 [prplos] packet-interception: package should be enabed only on full-featured-prplwrt config
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 07 Dec 2023 10:51:44 +0000
+
 packet-interception (0.0.14) unstable; urgency=medium
 
   * Issue: NET-5262 [ServiceIdentification] Enable QUIC support

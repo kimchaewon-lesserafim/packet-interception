@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.0.15 - 2023-12-07(10:51:43 +0000)
+
+### Other
+
+- [prplos] packet-interception: package should be enabed only on full-featured-prplwrt config
+
 ## Release v0.0.14 - 2023-11-13(13:54:44 +0000)
 
 ### Changes
