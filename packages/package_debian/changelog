@@ -1,3 +1,9 @@
+packet-interception (0.0.16) unstable; urgency=medium
+
+  * [PacketInterception] Intercept DNS traffic to local DNS server
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 13 Dec 2023 14:38:49 +0000
+
 packet-interception (0.0.15) unstable; urgency=medium
 
   * [prplos] packet-interception: package should be enabed only on full-featured-prplwrt config

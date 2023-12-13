@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.0.16 - 2023-12-13(14:38:48 +0000)
+
+### Changes
+
+- [PacketInterception] Intercept DNS traffic to local DNS server
+
 ## Release v0.0.15 - 2023-12-07(10:51:43 +0000)
 
 ### Other
