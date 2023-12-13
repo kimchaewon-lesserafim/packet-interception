@@ -181,6 +181,39 @@
                     }
                 }
             }
+
+            instance add(Alias=Input) {
+                parameter Enable = 1;
+                parameter TrafficRoute = INPUT;
+
+                object Intercept {
+                    instance add(Alias=DNS) {
+                        parameter Enable = 1;
+                        parameter Condition = DNS;
+                        parameter NumberOfPackets = 1;
+                        parameter PacketHandler = default_handler;
+
+                        object CommunicationConfig {
+                            instance add(Alias=dns_socket) {
+                                parameter CommunicationConfig=dns_socket;
+                            }
+                        }
+                    }
+
+                    instance add(Alias=HTTP) {
+                        parameter Enable = 1;
+                        parameter Condition = HTTP;
+                        parameter NumberOfPackets = 3;
+                        parameter PacketHandler = default_handler;
+
+                        object CommunicationConfig {
+                            instance add(Alias=http_socket) {
+                                parameter CommunicationConfig=http_socket;
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

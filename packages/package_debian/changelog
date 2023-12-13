@@ -1,36 +1,36 @@
 packet-interception (0.0.15) unstable; urgency=medium
 
-  * Issue: HOP-5095 [prplos] packet-interception: package should be enabed only on full-featured-prplwrt config
+  * [prplos] packet-interception: package should be enabed only on full-featured-prplwrt config
 
  -- SAH bot <sahbot@softathome.com>  Thu, 07 Dec 2023 10:51:44 +0000
 
 packet-interception (0.0.14) unstable; urgency=medium
 
-  * Issue: NET-5262 [ServiceIdentification] Enable QUIC support
+  * [ServiceIdentification] Enable QUIC support
 
  -- SAH bot <sahbot@softathome.com>  Mon, 13 Nov 2023 13:54:45 +0000
 
 packet-interception (0.0.13) unstable; urgency=medium
 
-  * Issue: NET-5274 CLONE - [Packet Interception] remove peafowl references
+  * CLONE - [Packet Interception] remove peafowl references
 
  -- SAH bot <sahbot@softathome.com>  Mon, 13 Nov 2023 12:13:22 +0000
 
 packet-interception (0.0.12) unstable; urgency=medium
 
-  * Issue: NET-5165 [ServiceIdentification] Increase performance
+  * [ServiceIdentification] Increase performance
 
  -- SAH bot <sahbot@softathome.com>  Mon, 09 Oct 2023 08:42:25 +0000
 
 packet-interception (0.0.11) unstable; urgency=medium
 
-  * Issue: HOP-4039 [AMX][IMTP] Use new libimtp APIs
+  * [AMX][IMTP] Use new libimtp APIs
 
  -- SAH bot <sahbot@softathome.com>  Mon, 11 Sep 2023 06:44:02 +0000
 
 packet-interception (0.0.10) unstable; urgency=medium
 
-  * Issue: HOP-3784 Init script has no shutdown function
+  * Init script has no shutdown function
 
  -- SAH bot <sahbot@softathome.com>  Tue, 04 Jul 2023 15:08:14 +0000
 
@@ -41,31 +41,31 @@ packet-interception (0.0.9) unstable; urgency=medium
 
 packet-interception (0.0.8) unstable; urgency=medium
 
-  * Issue: NET-3519 [Packet Interception] Add support for HTTP(s) interception and parsing
+  * [Packet Interception] Add support for HTTP(s) interception and parsing
 
  -- SAH bot <sahbot@softathome.com>  Thu, 20 Apr 2023 09:00:00 +0000
 
 packet-interception (0.0.7) unstable; urgency=medium
 
-  * Issue: NET-4598 [AMX][Packet-interception] Rework Communication Config
+  * [AMX][Packet-interception] Rework Communication Config
 
  -- SAH bot <sahbot@softathome.com>  Tue, 21 Mar 2023 10:23:29 +0000
 
 packet-interception (0.0.6) unstable; urgency=medium
 
-  * Issue: NET-4455 Use defaults odl directory
+  * Use defaults odl directory
 
  -- SAH bot <sahbot@softathome.com>  Fri, 17 Mar 2023 12:04:15 +0000
 
 packet-interception (0.0.5) unstable; urgency=medium
 
-  * Issue: NET-4455 Add peafowl to the supported parsers
+  * Add peafowl to the supported parsers
 
  -- SAH bot <sahbot@softathome.com>  Fri, 17 Mar 2023 09:33:13 +0000
 
 packet-interception (0.0.4) unstable; urgency=medium
 
-  * Issue: PCF-796 Add missing iptables-mod-nfqueue dependency
+  * Add missing iptables-mod-nfqueue dependency
 
  -- SAH bot <sahbot@softathome.com>  Mon, 19 Dec 2022 16:04:01 +0000
 
@@ -77,14 +77,14 @@ packet-interception (0.0.3) unstable; urgency=medium
 
 packet-interception (0.0.2) unstable; urgency=medium
 
-  * Issue: NET-4249 [Packet Interception] The whole component should be able to be turned on/off
+  * [Packet Interception] The whole component should be able to be turned on/off
 
  -- SAH bot <sahbot@softathome.com>  Wed, 23 Nov 2022 11:59:35 +0000
 
 packet-interception (0.0.1) unstable; urgency=medium
 
   * Improve amx template
-  * Issue: NET-3451 [Packet Interception] Create the new Packet Interception component
+  * [Packet Interception] Create the new Packet Interception component
 
  -- SAH bot <sahbot@softathome.com>  Thu, 17 Nov 2022 12:33:09 +0000
 
