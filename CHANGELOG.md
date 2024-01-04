@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.0.17 - 2024-01-04(14:34:55 +0000)
+
+### Changes
+
+- [ServiceID] Update Config options for SOP
+
 ## Release v0.0.16 - 2023-12-13(14:38:48 +0000)
 
 ### Changes
