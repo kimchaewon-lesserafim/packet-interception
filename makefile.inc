@@ -45,3 +45,4 @@ PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
 
 # default config options
 CONFIG_SAH_AMX_PACKET_INTERCEPTION_ORDER ?= 50
+CONFIG_SAH_AMX_TR181_FIREWALL_RULEPATH ?= /etc/amx/tr181-firewall
