@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.1 - 2024-01-22(10:48:13 +0000)
+
+### Changes
+
+- [ServiceID] Add components to meta(s)
+
 ## Release v0.1.0 - 2024-01-16(19:50:53 +0000)
 
 ### New
