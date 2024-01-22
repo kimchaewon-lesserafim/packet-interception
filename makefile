@@ -50,8 +50,8 @@ install: all
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
-	$(INSTALL) -D -p -m 0644 config/packet-interception.firewall $(DEST)$(CONFIG_SAH_AMX_TR181_FIREWALL_RULEPATH)/rules4/packet-interception.firewall
-	$(INSTALL) -D -p -m 0644 config/packet-interception_ipv6.firewall $(DEST)$(CONFIG_SAH_AMX_TR181_FIREWALL_RULEPATH)/rules6/packet-interception.firewall
+	$(INSTALL) -D -p -m 0644 config/packet-interception.firewall $(DEST)$(CONFIG_SAH_AMX_PACKET_INTERCEPTION_TR181_FIREWALL_RULEPATH)/rules4/packet-interception.firewall
+	$(INSTALL) -D -p -m 0644 config/packet-interception_ipv6.firewall $(DEST)$(CONFIG_SAH_AMX_PACKET_INTERCEPTION_TR181_FIREWALL_RULEPATH)/rules6/packet-interception.firewall
 
 package: all
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
@@ -75,8 +75,8 @@ package: all
 	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	ln -sfr $(PKGDIR)$(BINDIR)/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
-	$(INSTALL) -D -p -m 0644 config/packet-interception.firewall $(PKGDIR)$(CONFIG_SAH_AMX_TR181_FIREWALL_RULEPATH)/rules4/packet-interception.firewall
-	$(INSTALL) -D -p -m 0644 config/packet-interception_ipv6.firewall $(PKGDIR)$(CONFIG_SAH_AMX_TR181_FIREWALL_RULEPATH)/rules6/packet-interception.firewall
+	$(INSTALL) -D -p -m 0644 config/packet-interception.firewall $(PKGDIR)$(CONFIG_SAH_AMX_PACKET_INTERCEPTION_TR181_FIREWALL_RULEPATH)/rules4/packet-interception.firewall
+	$(INSTALL) -D -p -m 0644 config/packet-interception_ipv6.firewall $(PKGDIR)$(CONFIG_SAH_AMX_PACKET_INTERCEPTION_TR181_FIREWALL_RULEPATH)/rules6/packet-interception.firewall
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
 	make -C packages

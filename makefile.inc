@@ -1,5 +1,5 @@
 # check pre-requisites
-EXECUTABLES = install strip ln tar $(CC) $(AR) mkdir git echo cat
+EXECUTABLES = install strip ln tar $(firstword $(CC)) $(firstword $(AR)) mkdir git echo cat
 K := $(foreach exec,$(EXECUTABLES),\
         $(if $(shell which $(exec)),some string,$(error "No $(exec) in PATH")))
 
@@ -45,4 +45,4 @@ PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
 
 # default config options
 CONFIG_SAH_AMX_PACKET_INTERCEPTION_ORDER ?= 50
-CONFIG_SAH_AMX_TR181_FIREWALL_RULEPATH ?= /etc/amx/tr181-firewall
+CONFIG_SAH_AMX_PACKET_INTERCEPTION_TR181_FIREWALL_RULEPATH ?= /etc/amx/tr181-firewall
