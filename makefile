@@ -46,7 +46,7 @@ install: all
 	$(foreach odl,$(wildcard odl/comm-config/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/$(COMPONENT)/comm-config/;)
 	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/modules
 	$(foreach odl,$(wildcard mod-comm-ctrl-socket/odl/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/modules/;)
-	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(DEST)/etc/amx/tr181-device/defaults.d/01_device-packetinterception_mapping.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(DEST)/etc/amx/tr181-device/extensions/01_device-packetinterception_mapping.odl
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
@@ -70,7 +70,7 @@ package: all
 	$(INSTALL) -D -p -m 0644 odl/comm-config/*.odl $(PKGDIR)/etc/amx/$(COMPONENT)/comm-config/
 	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/modules
 	$(INSTALL) -D -p -m 0644 mod-comm-ctrl-socket/odl/*.odl $(PKGDIR)/etc/amx/modules/
-	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(PKGDIR)/etc/amx/tr181-device/defaults.d/01_device-packetinterception_mapping.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(PKGDIR)/etc/amx/tr181-device/extensions/01_device-packetinterception_mapping.odl
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
 	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	ln -sfr $(PKGDIR)$(BINDIR)/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
