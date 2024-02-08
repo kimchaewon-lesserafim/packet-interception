@@ -84,6 +84,11 @@
                 parameter Protocol = UDP;
                 parameter DestPort = 443;
             }
+
+            instance add(Alias=local_traffic) {
+                parameter IPVersion = 4;
+                parameter SourceIP = "127.0.0.1";
+            }
         }
 
         object PacketHandler {
@@ -185,6 +190,13 @@
             instance add(Alias=Input) {
                 parameter Enable = 1;
                 parameter TrafficRoute = INPUT;
+
+                object Bypass {
+                    instance add(Alias=local_traffic) {
+                        parameter Enable = 1;
+                        parameter Condition = local_traffic; 
+                    }
+                }
 
                 object Intercept {
                     instance add(Alias=DNS) {
