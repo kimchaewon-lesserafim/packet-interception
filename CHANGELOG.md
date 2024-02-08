@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.2.1 - 2024-02-08(08:48:54 +0000)
+
+### Changes
+
+- Embedded filtering AMX -Could not classify entry for classifier
+
 ## Release v0.2.0 - 2024-02-05(16:23:57 +0000)
 
 ### New
