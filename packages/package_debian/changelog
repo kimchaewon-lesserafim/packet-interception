@@ -1,3 +1,10 @@
+packet-interception (0.2.2) unstable; urgency=medium
+
+  * [PacketInterception] Add Flowmonitor support
+  * Disable debian package generation
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 06 Mar 2024 15:24:37 +0000
+
 packet-interception (0.2.1) unstable; urgency=medium
 
   * Embedded filtering AMX -Could not classify entry for classifier

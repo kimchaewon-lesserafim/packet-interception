@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.2.2 - 2024-03-06(15:24:36 +0000)
+
+### Changes
+
+- [PacketInterception] Add Flowmonitor support
+
+### Other
+
+- Disable debian package generation
+
 ## Release v0.2.1 - 2024-02-08(08:48:54 +0000)
 
 ### Changes
