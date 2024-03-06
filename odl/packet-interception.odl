@@ -101,14 +101,14 @@
         skiplog = "filter"
     };
 
-    netfilter_queue = {
+    netfilter = {
         queue_number_min = 2,
-        queue_number_max = 20
+        queue_number_max = 32
     };
 
     conntrack = {
-        skiplog_mark = 1,
-        tcp-reset_mark = 2
+        notoffload_mark = 1,
+        tcpreset_mark = 2
     };
 
     sahtrace = {
@@ -116,17 +116,18 @@
         level = 200
     };
 
-    trace-zones = [
-        "packet-interception",
-        "interception",
-        "condition",
-        "ic_condition",
-        "packet_handler",
-        "comm_config",
-        "ic_comm_config",
-        "parser",
-        "socket"
-    ];
+    trace-zones = {
+        "packet-interception" = 200,
+        "interception" = 200,
+        "condition" = 200,
+        "ic_condition" = 200,
+        "packet_handler" = 200,
+        "comm_config" = 200,
+        "ic_comm_config" = 200,
+        "parser" = 200,
+        "socket" = 200,
+        "conntrack" = 200
+    };
 }
 
 #include "mod_sahtrace.odl";

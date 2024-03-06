@@ -64,6 +64,7 @@
 #include <string.h>
 
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
 #include "condition/condition.h"
 #include "packet-handler/packet-handler.h"
@@ -97,14 +98,11 @@ static int ic_cond_init(UNUSED amxd_object_t* templ, amxd_object_t* instance, vo
     ic_cond = instance->priv;
     if(!ic_cond) {
         ic_cond = ic_condition_create(instance, type);
-        when_null(ic_cond, exit);
+        when_null_trace(ic_cond, exit, ERROR, "Intercept Condition [%s] could not be created", OBJECT_NAME(instance));
     }
 
     ic_cond->config = config;
     ic_cond->nr_of_packets = amxd_object_get_value(uint32_t, instance, "NumberOfPackets", NULL);
-    if((type == INTERCEPT) && (ic_cond->nr_of_packets <= 0)) {
-        SAH_TRACEZ_WARNING(ME, "Number of packets [%d] should be a positive value", ic_cond->nr_of_packets);
-    }
     ic_cond->condition = condition_find(object_da_string(ic_cond->common.object, "Condition"));
     ic_cond->handler = packet_handler_find(object_da_string(ic_cond->common.object, "PacketHandler"));
 

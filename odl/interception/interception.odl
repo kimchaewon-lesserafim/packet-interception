@@ -235,7 +235,7 @@
             *
             * @version 1.0
             */
-            %persistent uint32 NumberOfPackets = 10;
+            %persistent uint32 NumberOfPackets = 0;
 
             /**
             * The Packet handler that decides how packets should be handled. 

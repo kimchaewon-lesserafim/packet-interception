@@ -77,6 +77,8 @@
 #include <amxp/amxp_timer.h>
 #include <amxm/amxm.h>
 
+#include <netlink-utils/conntrack.h>
+
 #define OBJECT_NAME(OBJECT) amxd_object_get_name(OBJECT, AMXD_OBJECT_NAMED)
 #define STRING_EMPTY(TEXT) ((TEXT == NULL) || (*TEXT == 0))
 
@@ -104,9 +106,9 @@ bool packetinterception_get_enable(void);
 amxd_dm_t* PRIVATE packetinterception_get_dm(void);
 amxo_parser_t* PRIVATE packetinterception_get_parser(void);
 amxm_module_t* PRIVATE packetinterception_get_module(void);
-uint32_t packetinterception_get_qnum_min(void);
-uint32_t packetinterception_get_qnum_max(void);
-uint32_t packetinterception_get_skiplog_mark(void);
+conntrack_t* packetinterception_get_conntrack(void);
+uint32_t packetinterception_get_qnum_min_max(bool min);
+uint32_t packetinterception_get_notoffload_mark(void);
 uint32_t packetinterception_get_tcpreset_mark(void);
 
 void set_status(common_t* c, status_t status);

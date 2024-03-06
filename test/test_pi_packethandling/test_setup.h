@@ -69,9 +69,6 @@
 
 int dummy_send_packet(const char* const function_name, amxc_var_t* args, amxc_var_t* ret);
 
-void handle_events(void);
-void read_sigalrm(void);
-
 int test_packethandling_setup(void** state);
 int test_packethandling_teardown(void** state);
 

@@ -91,9 +91,15 @@
         } \
 } while(0)
 
-amxd_dm_t* mock_init_dm(void);
+amxo_parser_t* mock_get_parser(void);
 amxd_dm_t* mock_get_dm(void);
-void mock_cleanup_dm(void);
+amxd_object_t* mock_get_root_obj(void);
+void mock_init(void);
+void mock_cleanup(void);
+
+void read_sigalrm(void);
+void handle_events(void);
+
 
 
 #endif

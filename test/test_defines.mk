@@ -17,12 +17,18 @@ MOCK_WRAP = fw_add_chain \
 			fw_delete_rule \
 			fw_apply \
 			nfqueue_judge_packet \
-			nfqueue_judge_packet_connmark \
-			nfqueue_initialize \
-			nfqueue_cleanup \
+			nfqueue_judge_packet_mark \
+			nfqueue_new \
+			nfqueue_delete \
+			nfqueue_get_fd \
+			nfqueue_read \
+			nflog_new \
+			nflog_delete \
+			nflog_get_fd \
 			conntrack_get_connection_info \
-			conntrack_initialize \
-			conntrack_cleanup \
+			conntrack_new \
+			conntrack_delete \
+			conntrack_get_fd \
 			packet_parse_flow_info \
 			ic_condition_find_by_qnum
 

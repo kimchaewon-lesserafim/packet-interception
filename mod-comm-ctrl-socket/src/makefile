@@ -34,7 +34,7 @@ else
 	CFLAGS += -Wstrict-prototypes -Wold-style-definition -Wnested-externs -std=gnu11
 endif
 
-LDFLAGS += $(STAGING_LIBDIR) -shared -fPIC -lamxc -lamxd -lamxb -lamxo -lamxm -lamxj -lsahtrace -limtp -lpacket-interception
+LDFLAGS += $(STAGING_LIBDIR) -shared -fPIC -lamxc -lamxd -lamxb -lamxo -lamxm -lamxj -lsahtrace -limtp -lpacket-interception -lnetlink-utils
 
 # targets
 all: $(TARGET_SO)

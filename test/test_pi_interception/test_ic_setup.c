@@ -68,6 +68,7 @@
 
 #include "interception/dm_interception.h"
 #include "condition/dm_condition.h"
+#include "packet-handler/dm_packet-handler.h"
 
 #include <amxd/amxd_object_expression.h>
 
@@ -75,19 +76,13 @@
 #include "fwinterface_mock.h"
 #include "test_ic_setup.h"
 
-static amxo_parser_t parser;
-static const char* odl_defs = "test_pi_interception.odl";
 static fw_rule_t* intercept = NULL;
 static fw_rule_t* intercept6 = NULL;
-static fw_rule_t* ic_cond = NULL;
+static fw_rule_t* ic_cond_nfqueue = NULL;
+static fw_rule_t* ic_cond_nflog = NULL;
 static fw_rule_t* ic_cond_bypass = NULL;
-static fw_rule_t** rules[] = { &intercept, &intercept6, &ic_cond, &ic_cond_bypass };
+static fw_rule_t** rules[] = { &intercept, &intercept6, &ic_cond_nfqueue, &ic_cond_nflog, &ic_cond_bypass};
 static int num_of_rules = 0;
-
-void handle_events(void) {
-    while(amxp_signal_read() == 0) {
-    }
-}
 
 static void setup_test_rules(void) {
     fw_rule_t** r = NULL;
@@ -119,9 +114,20 @@ static void setup_test_rules(void) {
     assert_int_equal(fw_rule_set_destination_port(*r, 53), 0);
     assert_int_equal(fw_rule_set_source(*r, "192.168.1.1"), 0);
     assert_int_equal(fw_rule_set_conntrack_state(*r, "NEW"), 0);
-    assert_int_equal(fw_rule_set_target_nfqueue_options(*r, packetinterception_get_qnum_min(), 1, 0), 0);
+    assert_int_equal(fw_rule_set_target_nfqueue_options(*r, packetinterception_get_qnum_min_max(true), 1, 0), 0);
 
     r = rules[3];
+    assert_int_equal(mock_fw_rule_new(r), 0);
+    assert_int_equal(fw_rule_set_table(*r, packetinterception_get_table("interception", "mangle")), 0);
+    assert_int_equal(fw_rule_set_chain(*r, TEST_CHAIN_NAME), 0);
+    assert_int_equal(fw_rule_set_ipv6(*r, false), 0);
+    assert_int_equal(fw_rule_set_enabled(*r, true), 0);
+    assert_int_equal(fw_rule_set_protocol(*r, 6), 0);
+    assert_int_equal(fw_rule_set_source_port(*r, 14), 0);
+    assert_int_equal(fw_rule_set_destination(*r, "8.8.8.8"), 0);
+    assert_int_equal(fw_rule_set_target_nfqueue_options(*r, packetinterception_get_qnum_min_max(true) + 1, 1, 0), 0);
+
+    r = rules[4];
     assert_int_equal(mock_fw_rule_new(r), 0);
     assert_int_equal(fw_rule_set_table(*r, packetinterception_get_table("interception", "mangle")), 0);
     assert_int_equal(fw_rule_set_chain(*r, TEST_CHAIN6_NAME), 0);
@@ -145,57 +151,16 @@ fw_rule_t* setup_get_rule(int index) {
 }
 
 int test_ic_setup(UNUSED void** state) {
-    amxd_object_t* root_obj = NULL;
-    amxd_dm_t* dm = mock_init_dm();
-    int retval = 0;
+    amxd_dm_t* dm = mock_get_dm();
 
-    assert_int_equal(amxo_parser_init(&parser), 0);
-    root_obj = amxd_dm_get_root(dm);
-    assert_non_null(root_obj);
+    mock_init();
 
-    // actions
-    amxo_resolver_ftab_add(&parser, "ic_instance_cleanup", AMXO_FUNC(_ic_instance_cleanup));
-    amxo_resolver_ftab_add(&parser, "ic_cond_instance_cleanup", AMXO_FUNC(_ic_cond_instance_cleanup));
-    amxo_resolver_ftab_add(&parser, "ic_comm_config_instance_cleanup", AMXO_FUNC(_ic_comm_config_instance_cleanup));
-
-    amxo_resolver_ftab_add(&parser, "cond_instance_cleanup", AMXO_FUNC(_cond_instance_cleanup));
-
-    //events
-    amxo_resolver_ftab_add(&parser, "ic_start", AMXO_FUNC(_ic_start));
-    amxo_resolver_ftab_add(&parser, "ic_stop", AMXO_FUNC(_ic_stop));
-    amxo_resolver_ftab_add(&parser, "ic_added", AMXO_FUNC(_ic_added));
-    amxo_resolver_ftab_add(&parser, "ic_changed", AMXO_FUNC(_ic_changed));
-    amxo_resolver_ftab_add(&parser, "ic_cond_added", AMXO_FUNC(_ic_cond_added));
-    amxo_resolver_ftab_add(&parser, "ic_cond_changed", AMXO_FUNC(_ic_cond_changed));
-    amxo_resolver_ftab_add(&parser, "ic_comm_config_added", AMXO_FUNC(_ic_comm_config_added));
-    amxo_resolver_ftab_add(&parser, "ic_comm_config_changed", AMXO_FUNC(_ic_comm_config_changed));
-
-    amxo_resolver_ftab_add(&parser, "cond_start", AMXO_FUNC(_cond_start));
-    amxo_resolver_ftab_add(&parser, "cond_stop", AMXO_FUNC(_cond_stop));
-    amxo_resolver_ftab_add(&parser, "cond_added", AMXO_FUNC(_cond_added));
-    amxo_resolver_ftab_add(&parser, "cond_changed", AMXO_FUNC(_cond_changed));
-
-    amxo_resolver_ftab_add(&parser, "packetinterception_start", AMXO_FUNC(_packetinterception_start));
-    amxo_resolver_ftab_add(&parser, "packetinterception_enabled_changed", AMXO_FUNC(_packetinterception_enabled_changed));
-
-    //checks
-    amxo_resolver_ftab_add(&parser, "cond_check_IP", AMXO_FUNC(_cond_check_IP));
-    amxo_resolver_ftab_add(&parser, "cond_list_check_protocol", AMXO_FUNC(_cond_list_check_protocol));
-    amxo_resolver_ftab_add(&parser, "cond_list_check_port", AMXO_FUNC(_cond_list_check_port));
-    amxo_resolver_ftab_add(&parser, "cond_list_check_connstate", AMXO_FUNC(_cond_list_check_connstate));
-
-    retval = amxo_parser_parse_file(&parser, odl_defs, root_obj);
-    printf("PARSER MESSAGE = %s\n", amxc_string_get(&parser.msg, 0));
-    assert_int_equal(retval, 0);
-
-    handle_events();
-
-    assert_int_equal(_packetinterception_main(0, dm, &parser), 0);
+    assert_int_equal(_packetinterception_main(0, dm, mock_get_parser()), 0);
     amxp_sigmngr_emit_signal(&dm->sigmngr, "app:start", NULL);
 
     handle_events();
 
-    amxo_parser_parse_string(&parser, "include 'test_pi_interception_defaults.odl';", root_obj);
+    amxo_parser_parse_string(mock_get_parser(), "include 'test_pi_interception_defaults.odl';", mock_get_root_obj());
     handle_events();
 
     setup_test_rules();
@@ -210,12 +175,13 @@ int test_ic_teardown(UNUSED void** state) {
 
     handle_events();
 
-    assert_int_equal(_packetinterception_main(1, dm, &parser), 0);
+    assert_int_equal(_packetinterception_main(1, dm, mock_get_parser()), 0);
+
+    handle_events();
 
     teardown_test_rules();
 
-    amxo_parser_clean(&parser);
-    mock_cleanup_dm();
+    mock_cleanup();
 
     return 0;
 }

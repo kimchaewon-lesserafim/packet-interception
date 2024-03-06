@@ -12,10 +12,25 @@
             }
 
             instance add(Alias=cond-test2) {
+                parameter IPVersion = 4;
+                parameter DestIP = "8.8.8.8";
+                parameter Protocol = "TCP";
+                parameter SourcePort = "14";
+                parameter ConnectionState = "INVALID";
+            }
+
+            instance add(Alias=cond-test3) {
                 parameter IPVersion = 6;
                 parameter Protocol = "TCP";
                 parameter DestPort = "34";
                 parameter ConnectionState = "INVALID";
+            }
+        }
+
+        object PacketHandler {
+            instance add(Alias=handler-test) {
+                parameter Enable = true;
+                parameter Interval = 10;
             }
         }
    }

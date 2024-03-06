@@ -71,13 +71,15 @@
 #define TEST_TABLE          "FORWARD"
 #define TEST_CHAIN          "mangle"
 
-#define TEST_IC_CONDITION   "ic-cond-test"
+#define TEST_IC_CONDITION1  "ic-cond-test1"
+#define TEST_IC_CONDITION2  "ic-cond-test2"
 #define TEST_BP_CONDITION   "bp-cond-test"
 
 #define TEST_CONDITION_1    "cond-test1"
 #define TEST_CONDITION_2    "cond-test2"
+#define TEST_CONDITION_3    "cond-test3"
 
-void handle_events(void);
+#define TEST_HANDLER        "handler-test"
 
 fw_rule_t* setup_get_rule(int index);
 

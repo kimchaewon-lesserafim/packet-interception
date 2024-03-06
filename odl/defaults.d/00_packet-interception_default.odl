@@ -149,7 +149,7 @@
                     instance add(Alias=HTTP) {
                         parameter Enable = 1;
                         parameter Condition = HTTP;
-                        parameter NumberOfPackets = 3;
+                        parameter NumberOfPackets = 4;
                         parameter PacketHandler = default_handler;
 
                         object CommunicationConfig {
@@ -162,7 +162,7 @@
                     instance add(Alias=HTTPS) {
                         parameter Enable = 1;
                         parameter Condition = HTTPS;
-                        parameter NumberOfPackets = 3;
+                        parameter NumberOfPackets = 4;
                         parameter PacketHandler = default_handler;
 
                         object CommunicationConfig {

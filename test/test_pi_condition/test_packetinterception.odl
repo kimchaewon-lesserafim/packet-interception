@@ -1,0 +1,11 @@
+%config {
+    include-dirs = [
+        "../../odl/",
+        "."
+    ];
+
+}
+
+#include "mod_sahtrace.odl";
+
+include "../../odl/packet-interception_definition.odl";

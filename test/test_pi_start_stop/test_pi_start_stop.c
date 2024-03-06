@@ -70,51 +70,26 @@
 #include "test_pi_start_stop.h"
 #include "mock.h"
 
-static amxo_parser_t parser;
-static const char* odl_defs = "../../odl/packet-interception_definition.odl";
-
-static void handle_events(void) {
-    printf("Handling events ");
-    while(amxp_signal_read() == 0) {
-        printf(".");
-    }
-    printf("\n");
-}
-
 int test_pi_setup(UNUSED void** state) {
-    amxd_object_t* root_obj = NULL;
-    amxd_dm_t* dm = mock_init_dm();
-    int retval = 0;
-
-    assert_int_equal(amxo_parser_init(&parser), 0);
-
-    root_obj = amxd_dm_get_root(dm);
-    assert_non_null(root_obj);
-
-    retval = amxo_parser_parse_file(&parser, odl_defs, root_obj);
-    printf("PARSER MESSAGE = %s\n", amxc_string_get(&parser.msg, 0));
-    assert_int_equal(retval, 0);
-
-    handle_events();
+    mock_init();
 
     return 0;
 }
 
 int test_pi_teardown(UNUSED void** state) {
-    amxo_parser_clean(&parser);
-    mock_cleanup_dm();
+    mock_cleanup();
 
     return 0;
 }
 
 void test_plugin_start(UNUSED void** state) {
-    assert_int_equal(_packetinterception_main(0, mock_get_dm(), &parser), 0);
+    assert_int_equal(_packetinterception_main(0, mock_get_dm(), mock_get_parser()), 0);
 }
 
 void test_plugin_stop(UNUSED void** state) {
-    assert_int_equal(_packetinterception_main(1, mock_get_dm(), &parser), 0);
+    assert_int_equal(_packetinterception_main(1, mock_get_dm(), mock_get_parser()), 0);
 }
 
 void test_entry_point_succeeds_when_unhandled_reason_is_provided(UNUSED void** state) {
-    assert_int_equal(_packetinterception_main(99, mock_get_dm(), &parser), 0);
+    assert_int_equal(_packetinterception_main(99, mock_get_dm(), mock_get_parser()), 0);
 }

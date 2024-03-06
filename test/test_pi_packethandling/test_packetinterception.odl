@@ -5,7 +5,7 @@
     ];
 
     conntrack = {
-        skiplog_mark = 1
+        notoffload_mark = 1
     };
 }
 

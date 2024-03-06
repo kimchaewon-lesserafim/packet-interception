@@ -64,7 +64,6 @@
 #define __PACKETHANDLER_H__
 
 #include <netlink-utils/nfqueue.h>
-#include <netlink-utils/conntrack.h>
 #include <packet-interception/packet.h>
 
 #include "packet-interception.h"
@@ -85,14 +84,13 @@ typedef struct {
     amxc_llist_it_t it;
     int32_t interval;
     packet_verdict_t default_verdict;
-    conntrack_t* conntrack;
     amxc_llist_t packets_llist;
     amxp_timer_t* timer;
     packet_handler_stats_t stats;
 } packet_handler_t;
 
 bool packet_handler_verdict_cb(packet_handler_t* handler, nfqueue_t* nfqueue, const packet_id_t* packet, const packet_verdict_t* verdict, uint32_t nr_of_packets);
-void packet_handler_packet_cb(nfqueue_t* nfqueue, nfqueue_packet_data_t* packet, void* priv);
+void packet_handler_packet_cb(int fd, void* priv);
 
 bool packet_handler_activate(packet_handler_t* handler);
 bool packet_handler_deactivate(packet_handler_t* handler);

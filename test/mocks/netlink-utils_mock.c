@@ -68,21 +68,20 @@
 #include <string.h>
 
 #include "netlink-utils_mock.h"
+#include "mock.h"
 #include <arpa/inet.h>
 
-bool __wrap_nfqueue_judge_packet(nfqueue_t* nfqueue, uint32_t pkt_id, uint32_t pkt_verdict, bool mark, uint32_t pkt_mark) {
+int __wrap_nfqueue_judge_packet(nfqueue_t* nfqueue, uint32_t pkt_id, uint32_t pkt_verdict) {
     check_expected(nfqueue);
     check_expected(pkt_id);
     check_expected(pkt_verdict);
-    check_expected(mark);
-    check_expected(pkt_mark);
 
     assert_non_null(nfqueue);
 
-    return true;
+    return mock_type(int);
 }
 
-bool __wrap_nfqueue_judge_packet_connmark(nfqueue_t* nfqueue, uint32_t pkt_id, uint32_t pkt_verdict, uint32_t pkt_mark, uint32_t pkt_connmark) {
+int __wrap_nfqueue_judge_packet_mark(nfqueue_t* nfqueue, uint32_t pkt_id, uint32_t pkt_verdict, uint32_t pkt_mark, uint32_t pkt_connmark) {
     check_expected(nfqueue);
     check_expected(pkt_id);
     check_expected(pkt_verdict);
@@ -91,48 +90,103 @@ bool __wrap_nfqueue_judge_packet_connmark(nfqueue_t* nfqueue, uint32_t pkt_id, u
 
     assert_non_null(nfqueue);
 
-    return true;
+    return mock_type(int);
 }
 
-nfqueue_t* __wrap_nfqueue_initialize(amxo_parser_t* parser, int8_t ip_version, int32_t group, UNUSED nfqueue_cb cb, void* priv) {
-    nfqueue_t* nfqueue = calloc(1, sizeof(int));
-
-    check_expected(parser);
-    check_expected(group);
+int __wrap_nfqueue_new(nfqueue_t** nfqueue, uint16_t qnum, int8_t ip_version, bool conntrack_info) {
+    check_expected(nfqueue);
+    check_expected(qnum);
     check_expected(ip_version);
-    check_expected(priv);
+    check_expected(conntrack_info);
 
-    assert_non_null(parser);
-    assert_non_null(priv);
+    *nfqueue = calloc(1, sizeof(int));
 
-    return nfqueue;
+    return mock_type(int);
 }
 
-void __wrap_nfqueue_cleanup(nfqueue_t* nfqueue) {
+void __wrap_nfqueue_delete(nfqueue_t** nfqueue, bool close_socket) {
+    check_expected(*nfqueue);
+    check_expected(close_socket);
+
+    free(*nfqueue);
+}
+
+int __wrap_nfqueue_get_fd(nfqueue_t* nfqueue) {
     check_expected(nfqueue);
 
-    free(nfqueue);
+    return mock_type(int);
 }
 
-bool __wrap_conntrack_get_connection_info(conntrack_t* conntrack, conntrack_data_t* data) {
+int __wrap_nflog_new(nflog_t** nflog, uint16_t gnum, int8_t ip_version, bool conntrack_info) {
+    check_expected(nflog);
+    check_expected(gnum);
+    check_expected(ip_version);
+    check_expected(conntrack_info);
+
+    *nflog = calloc(1, sizeof(int));
+
+    return mock_type(int);
+}
+
+void __wrap_nflog_delete(nflog_t** nflog, bool close_socket) {
+    check_expected(*nflog);
+    check_expected(close_socket);
+
+    free(*nflog);
+}
+
+int __wrap_nflog_get_fd(nflog_t* nflog) {
+    check_expected(nflog);
+
+    return mock_type(int);
+}
+
+int __wrap_nfqueue_read(nfqueue_t* nfqueue, nfqueue_data_t* nfqdata, packet_data_t** packet) {
+    char* payload = NULL;
+
+    check_expected(nfqueue);
+    assert_non_null(nfqdata);
+    assert_non_null(packet);
+
+    nfqdata->group = mock_type(int);
+    nfqdata->id = mock_type(int);
+
+    *packet = calloc(1, sizeof(packet_data_t));
+    assert_non_null(*packet);
+
+    (*packet)->mark = mock_type(int);
+    (*packet)->conntrack_data.mark = mock_type(int);
+    (*packet)->conntrack_data.l4protocol = mock_type(int);
+
+    payload = mock_ptr_type(char*);
+    (*packet)->payload = (unsigned char*) strdup(payload);
+    (*packet)->payload_len = strlen(payload);
+
+    return mock_type(int);
+}
+
+int __wrap_conntrack_get_connection_info(conntrack_t* conntrack, conntrack_data_t* data) {
     assert_non_null(conntrack);
     assert_non_null(data);
     data->packets_orig = 0;
     data->packets_repl = 0;
 
-    return true;
+    return 0;
 }
 
-conntrack_t* __wrap_conntrack_initialize(amxo_parser_t* parser, UNUSED int group) {
-    conntrack_t* conntrack = calloc(1, sizeof(int));
+int __wrap_conntrack_new(conntrack_t** conntrack, UNUSED int group) {
+    *conntrack = calloc(1, sizeof(int));
+    assert_non_null(*conntrack);
 
-    assert_non_null(parser);
-
-    return conntrack;
+    return 0;
 }
 
-void __wrap_conntrack_cleanup(conntrack_t* conntrack) {
+void __wrap_conntrack_delete(conntrack_t** conntrack) {
+    free(*conntrack);
+}
+
+int __wrap_conntrack_get_fd(conntrack_t* conntrack) {
     assert_non_null(conntrack);
 
-    free(conntrack);
+    return 5;
 }

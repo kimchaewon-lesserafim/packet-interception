@@ -90,16 +90,16 @@ typedef struct {
     amxc_llist_it_t it;
 } packet_info_t;
 
-static packet_info_t* packet_info_create(nfqueue_packet_data_t* data) {
+static packet_info_t* packet_info_create(packet_id_t* packet_id, packet_data_t* packet) {
     packet_info_t* info = NULL;
 
     info = calloc(1, sizeof(packet_info_t));
     when_null(info, exit);
 
-    info->group = data->group;
-    info->packetid = data->id;
-    info->mark = data->mark;
-    info->connmark = data->conntrack.mark;
+    info->group = packet_id->group;
+    info->packetid = packet_id->id;
+    info->mark = packet->mark;
+    info->connmark = packet->conntrack_data.mark;
 
 exit:
     return info;
@@ -202,22 +202,18 @@ static bool packet_handler_judge_packet(nfqueue_t* nfqueue, const packet_info_t*
         }
     }
 
-    if(info->tcp_state == TCP_CONNTRACK_SYN_SENT) {
-        // Make sure new TCP connections are not reset because of previous set connmark.
-        connmark &= ~packetinterception_get_tcpreset_mark();
+    // Set the not offload mark so the next packet will be intercepted.
+    if(nr_of_packets > 0) {
+        if(info->packet_nr <= nr_of_packets) {
+            connmark |= packetinterception_get_notoffload_mark();
+        } else {
+            connmark &= !packetinterception_get_notoffload_mark();
+        }
     }
 
-    if(info->packet_nr < nr_of_packets) {
-        connmark |= packetinterception_get_skiplog_mark();
-    } else {
-        connmark &= ~packetinterception_get_skiplog_mark();
-    }
+    SAH_TRACEZ_INFO(ME, "Setting mark [%d] connmark [%d]", mark, connmark);
 
-    if(connmark != info->connmark) {
-        ret = nfqueue_judge_packet_connmark(nfqueue, info->packetid, pkt_verdict, mark, connmark);
-    } else {
-        ret = nfqueue_judge_packet(nfqueue, info->packetid, pkt_verdict, true, mark);
-    }
+    ret = nfqueue_judge_packet_mark(nfqueue, info->packetid, pkt_verdict, mark, connmark);
 
     return ret;
 }
@@ -315,87 +311,75 @@ exit:
     SAH_TRACEZ_OUT(ME);
 }
 
-void packet_handler_packet_cb(nfqueue_t* nfqueue, nfqueue_packet_data_t* packet, void* priv) {
+void packet_handler_packet_cb(UNUSED int fd, void* priv) {
     ic_condition_t* ic_cond = NULL;
     packet_handler_t* handler = NULL;
     packet_info_t* info = NULL;
+    packet_data_t* packet = NULL;
     packet_id_t packet_id;
-    packet_data_t packet_data;
+    nfqueue_data_t nfqdata;
     uint64_t priority = 0;
 
     ic_cond = (ic_condition_t* ) priv;
-    when_null(ic_cond, error);
+    when_null(ic_cond, exit);
+
+    handler = ic_cond->handler;
+
+    when_false(nfqueue_read(ic_cond->nfqueue, &nfqdata, &packet) == 0, exit);
+
+    if((handler == NULL) || (handler->common.status != INTERCEPTION_ENABLED)) {
+        nfqueue_judge_packet(ic_cond->nfqueue, nfqdata.id, NF_ACCEPT);
+        goto exit;
+    }
+
+    handler->stats.nr_of_packets_received++;
+
+    packet_id.id = nfqdata.id;
+    packet_id.group = nfqdata.group;
+
+    info = packet_info_create(&packet_id, packet);
+
+    if(handler->interval <= 0) {
+        packet_handler_judge_packet_default(handler, ic_cond->nfqueue, info, ic_cond->nr_of_packets);
+        goto exit;
+    }
+
+    conntrack_get_connection_info(packetinterception_get_conntrack(), &packet->conntrack_data);
+
+    if((packet->conntrack_data.packets_orig == 0) && (packet->conntrack_data.packets_repl == 0)) {
+        // This is the first packet
+        packet->conntrack_data.packets_orig = 1;
+    }
+
+    //TODO this should sometimes be packets_orig, packets_reply or packets_orig + packets_reply
+    info->packet_nr = packet->conntrack_data.packets_orig + packet->conntrack_data.packets_repl;
+
+    if(packet->conntrack_data.l4protocol == 6) {
+        info->tcp_state = packet->conntrack_data.tcp_state;
+    }
 
     // NOTE: NFQUEUE timestamp is NOK. This should be fixed in the kernel
     gettimeofday(&packet->timestamp, NULL);
+    memcpy(&info->timestamp, &packet->timestamp, sizeof(struct timeval));
+    amxc_llist_append(&handler->packets_llist, &info->it);
+    if(amxc_llist_size(&handler->packets_llist) == 1) {
+        amxp_timer_start(handler->timer, handler->interval);
+    }
 
-    handler = ic_cond->handler;
-    if(!handler || (handler->common.status != INTERCEPTION_ENABLED)) {
-        nfqueue_judge_packet(nfqueue, packet->id, NF_ACCEPT, false, 0);
-    } else {
-        info = packet_info_create(packet);
-
-        handler->stats.nr_of_packets_received++;
-
-        if(handler->interval <= 0) {
-            packet_handler_judge_packet_default(handler, nfqueue, info, ic_cond->nr_of_packets);
-            return;
-        }
-
-        packet_id.group = packet->group;
-        packet_id.id = packet->id;
-
-        packet_data.family = packet->family;
-        packet_data.hwproto = packet->hwproto;
-        packet_data.hook = packet->hook;
-        packet_data.mark = packet->mark;
-        packet_data.timestamp = packet->timestamp;
-        packet_data.indev = packet->indev;
-        packet_data.outdev = packet->outdev;
-        packet_data.physindev = packet->physindev;
-        packet_data.physoutdev = packet->physoutdev;
-        packet_data.payload = packet->payload;
-        packet_data.payload_len = packet->payload_len;
-
-        // Packet will not have counters filled in, since kernel does not do this.
-        // Seperate call is needed to retrieve this info.
-        // It will also not be able to retrieve counters for the first packet of a connection.
-        conntrack_get_connection_info(handler->conntrack, &packet->conntrack);
-
-        if((packet->conntrack.packets_orig == 0) && (packet->conntrack.packets_repl == 0)) {
-            // This is the first packet
-            packet->conntrack.packets_orig = 1;
-        }
-
-        //TODO this should sometimes be packets_orig, packets_reply or packets_orig + packets_reply
-        info->packet_nr = packet->conntrack.packets_orig;
-
-        if(packet->conntrack.l4protocol == 6) {
-            info->tcp_state = packet->conntrack.tcp_state;
-        }
-
-        memcpy(&info->timestamp, &packet->timestamp, sizeof(struct timeval));
-        amxc_llist_append(&handler->packets_llist, &info->it);
-        if(amxc_llist_size(&handler->packets_llist) == 1) {
-            amxp_timer_start(handler->timer, handler->interval);
-        }
-
-        //TODO multiple comm configs
-        priority = info->current_priority;
-        while(comm_config_send_packet_next(ic_cond, &packet_id, &packet_data, &priority) == false) {
-            if(priority != info->current_priority) {
-                info->current_priority = priority;
-            } else {
-                packet_handler_judge_packet_default(handler, nfqueue, info, ic_cond->nr_of_packets);
-                break;
-            }
+    //TODO multiple comm configs
+    priority = info->current_priority;
+    while(comm_config_send_packet_next(ic_cond, &packet_id, packet, &priority) == false) {
+        if(priority != info->current_priority) {
+            info->current_priority = priority;
+        } else {
+            packet_handler_judge_packet_default(handler, ic_cond->nfqueue, info, ic_cond->nr_of_packets);
+            break;
         }
     }
 
+exit:
+    packet_data_cleanup(&packet);
     return;
-
-error:
-    nfqueue_judge_packet(nfqueue, packet->id, NF_ACCEPT, false, 0);
 }
 
 bool packet_handler_activate(packet_handler_t* handler) {
@@ -454,7 +438,7 @@ void packet_handler_activate_deactivate_all(bool activate) {
 packet_handler_t* packet_handler_find(const char* name) {
     packet_handler_t* handler = NULL;
 
-    when_null(name, exit);
+    when_str_empty(name, exit);
 
     amxc_llist_for_each(it, &handler_llist) {
         handler = amxc_llist_it_get_data(it, packet_handler_t, it);
@@ -468,37 +452,30 @@ exit:
 }
 
 packet_handler_t* packet_handler_create(amxd_object_t* object) {
-    packet_handler_t* packet_handler = NULL;
+    packet_handler_t* handler = NULL;
 
     when_null(object, exit);
 
-    packet_handler = calloc(1, sizeof(packet_handler_t));
-    when_null(packet_handler, exit);
+    handler = calloc(1, sizeof(packet_handler_t));
+    when_null(handler, exit);
 
     if(!handler_init) {
         amxc_llist_init(&handler_llist);
         handler_init = true;
     }
 
-    packet_handler->conntrack = conntrack_initialize(packetinterception_get_parser(), 0);
-    if(!packet_handler->conntrack) {
-        free(packet_handler);
-        packet_handler = NULL;
-        goto exit;
-    }
+    handler->common.object = object;
+    amxc_llist_init(&handler->packets_llist);
+    amxp_timer_new(&handler->timer, packet_handler_timeout_cb, handler);
 
-    packet_handler->common.object = object;
-    amxc_llist_init(&packet_handler->packets_llist);
-    amxp_timer_new(&packet_handler->timer, packet_handler_timeout_cb, packet_handler);
+    set_status(&handler->common, INTERCEPTION_DISABLED);
 
-    set_status(&packet_handler->common, INTERCEPTION_DISABLED);
+    amxc_llist_append(&handler_llist, &handler->it);
 
-    amxc_llist_append(&handler_llist, &packet_handler->it);
-
-    object->priv = packet_handler;
+    object->priv = handler;
 
 exit:
-    return packet_handler;
+    return handler;
 }
 
 static void packet_handler_delete_packets(amxc_llist_it_t* it) {
@@ -509,7 +486,6 @@ static void packet_handler_delete_packets(amxc_llist_it_t* it) {
 void packet_handler_delete(packet_handler_t* handler) {
     SAH_TRACEZ_NOTICE(ME, "Delete Packet Handler [%s]", OBJECT_NAME(handler->common.object));
 
-    conntrack_cleanup(handler->conntrack);
     amxc_llist_clean(&handler->packets_llist, packet_handler_delete_packets);
     amxp_timer_stop(handler->timer);
     amxp_timer_delete(&handler->timer);

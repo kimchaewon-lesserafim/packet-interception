@@ -172,6 +172,26 @@ int rule_equal_check(const LargestIntegralType value, const LargestIntegralType 
            (a_flags != b_flags)) {
             return 0;
         }
+    } else if(fw_rule_get_target(a) == FW_RULE_TARGET_NFLOG) {
+        uint32_t a_gnum = 0;
+        uint32_t a_len = 0;
+        uint32_t a_thresh = 0;
+        uint32_t a_flags = 0;
+        const char* a_prefix = NULL;
+        uint32_t b_gnum = 0;
+        uint32_t b_len = 0;
+        uint32_t b_thresh = 0;
+        uint32_t b_flags = 0;
+        const char* b_prefix = NULL;
+        fw_rule_get_target_nflog_options(a, &a_gnum, &a_len, &a_thresh, &a_flags, &a_prefix);
+        fw_rule_get_target_nflog_options(b, &b_gnum, &b_len, &b_thresh, &b_flags, &b_prefix);
+        if((a_gnum != b_gnum) ||
+           (a_len != b_len) ||
+           (a_thresh != b_thresh) ||
+           (a_flags != b_flags) ||
+           (strcmp(a_prefix, b_prefix) != 0)) {
+            return 0;
+        }
     } else {
         fprintf(stdout, "UNKNOWN TARGET not compared (%s:%d %s)!\n", __func__, __LINE__, __FILE__);
         return 0;

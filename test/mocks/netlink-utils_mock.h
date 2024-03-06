@@ -64,14 +64,23 @@
 #define __TEST_NETLINK_UTILS_MOCK_H__
 
 #include "netlink-utils/nfqueue.h"
+#include "netlink-utils/nflog.h"
+#include "netlink-utils/conntrack.h"
 
-bool __wrap_nfqueue_judge_packet(nfqueue_t* nfqueue, uint32_t pkt_id, uint32_t pkt_verdict, bool mark, uint32_t pkt_mark);
-bool __wrap_nfqueue_judge_packet_connmark(nfqueue_t* nfqueue, uint32_t pkt_id, uint32_t pkt_verdict, uint32_t pkt_mark, uint32_t pkt_connmark);
-nfqueue_t* __wrap_nfqueue_initialize(amxo_parser_t* parser, int8_t ip_version, int32_t group, nfqueue_cb cb, void* priv);
-void __wrap_nfqueue_cleanup(nfqueue_t* nfqueue);
+int __wrap_nfqueue_new(nfqueue_t** nfqueue, uint16_t qnum, int8_t ip_version, bool conntrack_info);
+void __wrap_nfqueue_delete(nfqueue_t** nfqueue, bool close_socket);
+int __wrap_nfqueue_get_fd(nfqueue_t* nfqueue);
+int __wrap_nfqueue_read(nfqueue_t* nfqueue, nfqueue_data_t* nfqdata, packet_data_t** packet);
+int __wrap_nfqueue_judge_packet(nfqueue_t* nfqueue, uint32_t pkt_id, uint32_t pkt_verdict);
+int __wrap_nfqueue_judge_packet_mark(nfqueue_t* nfqueue, uint32_t pkt_id, uint32_t pkt_verdict, uint32_t pkt_mark, uint32_t pkt_connmark);
 
-bool __wrap_conntrack_get_connection_info(conntrack_t* conntrack, conntrack_data_t* data);
-conntrack_t* __wrap_conntrack_initialize(amxo_parser_t* parser, int group);
-void __wrap_conntrack_cleanup(conntrack_t* conntrack);
+int __wrap_nflog_new(nflog_t** nflog, uint16_t gnum, int8_t ip_version, bool conntrack_info);
+void __wrap_nflog_delete(nflog_t** nflog, bool close_socket);
+int __wrap_nflog_get_fd(nflog_t* nflog);
+
+int __wrap_conntrack_new(conntrack_t** conntrack, int group);
+void __wrap_conntrack_delete(conntrack_t** conntrack);
+int __wrap_conntrack_get_fd(conntrack_t* conntrack);
+int __wrap_conntrack_get_connection_info(conntrack_t* conntrack, conntrack_data_t* data);
 
 #endif // __TEST_NETLINK_UTILS_MOCK_H__

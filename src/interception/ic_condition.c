@@ -65,6 +65,7 @@
 
 #include <amxc/amxc_macros.h>
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 #include <fwrules/fw.h>
 #include <fwinterface/interface.h>
 
@@ -72,165 +73,73 @@
 
 #define ME "ic_condition"
 
-static amxc_llist_t ic_cond_llist;
-static amxc_llist_t bypass_cond_llist;
+static amxc_llist_t cond_llist;
+static amxc_llist_it_t* bypass_cond_last = NULL;
 static bool ic_cond_init = false;
-
-static bool ic_condition_append(ic_condition_t* ic_cond) {
-    ic_condition_t* ref = NULL;
-    bool ret = false;
-    uint32_t qnum_min = packetinterception_get_qnum_min();
-    uint32_t qnum_max = packetinterception_get_qnum_max();
-    uint32_t qnum_temp = qnum_min;
-
-    when_null(ic_cond, exit);
-
-    // Bypass conditions are added to their own list.
-    if(ic_cond->type == BYPASS) {
-        ic_cond->qnum = 0;
-        amxc_llist_append(&bypass_cond_llist, &ic_cond->it);
-        ret = true;
-        goto exit;
-    }
-
-    // If there are no intercept conditions in the list, append the new condition
-    if(amxc_llist_is_empty(&ic_cond_llist)) {
-        ic_cond->qnum = qnum_min;
-        amxc_llist_append(&ic_cond_llist, &ic_cond->it);
-        ret = true;
-        goto exit;
-    }
-
-    ref = amxc_llist_it_get_data(amxc_llist_get_last(&ic_cond_llist), ic_condition_t, it);
-    when_null(ref, exit);
-
-    // Check if limit is reached
-    if(ref->qnum == qnum_max) {
-        SAH_TRACEZ_ERROR(ME, "NFqueue number limit reached [%d]", qnum_max);
-        goto exit;
-    }
-
-    // If the last intercept condition's qnum is the expected value, simply append the new one
-    if(ref->qnum == qnum_min + amxc_llist_size(&ic_cond_llist) - 1) {
-        ic_cond->qnum = ref->qnum + 1;
-        amxc_llist_append(&ic_cond_llist, &ic_cond->it);
-        ret = true;
-        goto exit;
-    }
-
-    // Need to find a unused qnum in the list;
-    amxc_llist_for_each(it, &ic_cond_llist) {
-        ref = amxc_llist_it_get_data(it, ic_condition_t, it);
-
-        if(ref == NULL) {
-            continue;
-        }
-
-        if(ref->qnum == qnum_temp) {
-            qnum_temp++;
-        } else {
-            //Available qnum found, insert condition in the right place of the list
-            ic_cond->qnum = qnum_temp;
-            amxc_llist_it_insert_before(&ref->it, &ic_cond->it);
-            ret = true;
-            break;
-        }
-    }
-
-exit:
-    return ret;
-}
-
-ic_condition_t* ic_condition_create(amxd_object_t* object, ic_condition_type_t type) {
-    ic_condition_t* ic_cond = NULL;
-
-    when_null(object, exit);
-
-    ic_cond = calloc(1, sizeof(ic_condition_t));
-    when_null(ic_cond, exit);
-
-    ic_cond->common.object = object;
-    ic_cond->type = type;
-    ic_cond->flags = INTERCEPTION_NEW;
-    set_status(&ic_cond->common, INTERCEPTION_DISABLED);
-
-    fw_folder_new(&ic_cond->folder);
-    fw_folder_new(&ic_cond->folder6);
-
-    amxc_llist_init(&ic_cond->comm_configs);
-
-    //Make sure folder bypass folders are before interception folders
-    if(type == BYPASS) {
-        fw_folder_set_order(ic_cond->folder, 1);
-        fw_folder_set_order(ic_cond->folder6, 1);
-    }
-
-    if(!ic_cond_init) {
-        amxc_llist_init(&ic_cond_llist);
-        ic_cond_init = true;
-    }
-
-    if(!ic_condition_append(ic_cond)) {
-        SAH_TRACEZ_INFO(ME, "Could not append condition [%s]", OBJECT_NAME(ic_cond->common.object));
-        goto cleanup;
-    }
-
-    if(type == INTERCEPT) {
-        ic_cond->nfqueue = nfqueue_initialize(packetinterception_get_parser(), 0, ic_cond->qnum, true, packet_handler_packet_cb, ic_cond);
-        if(!ic_cond->nfqueue) {
-            SAH_TRACEZ_INFO(ME, "Could not initialize nfqueue for condition [%s]", OBJECT_NAME(ic_cond->common.object));
-            goto cleanup;
-        }
-    }
-
-    object->priv = ic_cond;
-
-exit:
-    return ic_cond;
-
-cleanup:
-    set_status(&ic_cond->common, INTERCEPTION_ERROR);
-    amxc_llist_it_take(&ic_cond->it);
-    nfqueue_cleanup(ic_cond->nfqueue);
-    fw_folder_delete(&ic_cond->folder);
-    fw_folder_delete(&ic_cond->folder6);
-
-    free(ic_cond);
-
-    return NULL;
-}
-
-static void ic_condition_delete(ic_condition_t* ic_cond) {
-    SAH_TRACEZ_NOTICE(ME, "Delete Condition [%s]", OBJECT_NAME(ic_cond->common.object));
-
-    amxc_llist_it_take(&ic_cond->it);
-    nfqueue_cleanup(ic_cond->nfqueue);
-    fw_folder_delete(&ic_cond->folder);
-    fw_folder_delete(&ic_cond->folder6);
-    fw_commit(fw_rule_callback);
-    //Interception Comm configs will be deleted by object destroy handler
-    amxc_llist_clean(&ic_cond->comm_configs, NULL);
-
-    ic_cond->common.object->priv = NULL;
-    free(ic_cond);
-}
 
 ic_condition_t* ic_condition_find_by_qnum(uint32_t qnum) {
     ic_condition_t* ic_cond = NULL;
 
-    amxc_llist_for_each(it, &ic_cond_llist) {
+    amxc_llist_for_each(it, &cond_llist) {
         ic_cond = amxc_llist_it_get_data(it, ic_condition_t, it);
 
-        if(ic_cond == NULL) {
-            continue;
-        }
-
-        if(ic_cond->qnum == qnum) {
+        if((ic_cond->common.status == INTERCEPTION_ENABLED) && ic_cond->handler && (ic_cond->qnum == qnum)) {
             return ic_cond;
         }
     }
 
     return NULL;
+}
+
+static bool ic_condition_get_num(ic_condition_t* ic_cond, uint32_t* qnum) {
+    amxc_llist_it_t* it = NULL;
+    amxc_llist_it_t* first = NULL;
+    uint32_t min = 0;
+    uint32_t max = 0;
+    uint32_t num_temp = 0;
+    bool ret = false;
+
+    min = packetinterception_get_qnum_min_max(true);
+    max = packetinterception_get_qnum_min_max(false);
+
+    num_temp = min;
+
+    // Try to retrieve the first intercept condition
+    if(bypass_cond_last == NULL) {
+        first = amxc_llist_get_first(&cond_llist);
+    } else {
+        first = amxc_llist_it_get_next(bypass_cond_last);
+    }
+
+    // If no first intercept condition, something went wrong
+    when_null_trace(first, exit, ERROR, "No Intercept conditions were present in list!");
+
+    for(it = first; it != NULL; it = amxc_llist_it_get_next(it)) {
+        ic_condition_t* ref = amxc_llist_it_get_data(it, ic_condition_t, it);
+
+        // Reached the end of enabled intercept conditions, so exit
+        if(ref->common.status != INTERCEPTION_ENABLED) {
+            break;
+        }
+
+        // Break if number is not taken!
+        if(ref->qnum != num_temp) {
+            break;
+        }
+
+        num_temp++;
+    }
+
+    when_true_trace(num_temp > max, exit, ERROR, "NFQUEUE number limit reached [%d]", max);
+    ic_cond->qnum = num_temp;
+    *qnum = num_temp;
+    if(it != &ic_cond->it) {
+        amxc_llist_it_insert_before(it, &ic_cond->it);
+    }
+    ret = true;
+
+exit:
+    return ret;
 }
 
 static bool ic_condition_implement(ic_condition_t* ic_cond, bool ipv4) {
@@ -258,6 +167,11 @@ static bool ic_condition_implement(ic_condition_t* ic_cond, bool ipv4) {
     fw_rule_set_ipv4(r, ipv4);
 
     if(ic_cond->type == INTERCEPT) {
+        fw_rule_set_connbytes_min(r, 0);
+        fw_rule_set_connbytes_max(r, ic_cond->nr_of_packets);
+        fw_rule_set_connbytes_param(r, "packets");
+        fw_rule_set_connbytes_direction(r, "both");
+
         fw_rule_set_target_nfqueue_options(r, ic_cond->qnum, 1, 0);
     } else if(ic_cond->type == BYPASS) {
         fw_rule_set_target_return(r);
@@ -283,6 +197,8 @@ static bool ic_condition_activate(ic_condition_t* ic_cond) {
 
     if(enabled && (ic_cond->config->common.status == INTERCEPTION_ENABLED) && packetinterception_get_enable()) {
         if(ic_cond->common.status != INTERCEPTION_ENABLED) {
+
+            when_false(ic_condition_get_num(ic_cond, &ic_cond->qnum), error);
 
             if(!ic_cond->condition) {
                 SAH_TRACEZ_INFO(ME, "No valid condition specified");
@@ -314,6 +230,11 @@ static bool ic_condition_activate(ic_condition_t* ic_cond) {
                 goto error;
             }
 
+            if(ic_cond->type == INTERCEPT) {
+                when_failed_trace(nfqueue_new(&ic_cond->nfqueue, ic_cond->qnum, 0, true), error, ERROR, "Could not initialize nfqueue for condition [%s]", OBJECT_NAME(ic_cond->common.object));
+                amxo_connection_add(packetinterception_get_parser(), nfqueue_get_fd(ic_cond->nfqueue), packet_handler_packet_cb, NULL, AMXO_CUSTOM, ic_cond);
+            }
+
             set_status(&ic_cond->common, INTERCEPTION_ENABLED);
 
         } else {
@@ -327,6 +248,11 @@ static bool ic_condition_activate(ic_condition_t* ic_cond) {
 
 error:
     SAH_TRACEZ_INFO(ME, "Clean Firewall rules.");
+    amxc_llist_append(&cond_llist, &ic_cond->it);
+    if(ic_cond->nfqueue) {
+        amxo_connection_remove(packetinterception_get_parser(), nfqueue_get_fd(ic_cond->nfqueue));
+        nfqueue_delete(&ic_cond->nfqueue, true);
+    }
     fw_folder_delete_rules(ic_cond->folder);
     fw_folder_delete_rules(ic_cond->folder6);
     fw_commit(fw_rule_callback);
@@ -336,9 +262,17 @@ error:
 static bool ic_condition_deactivate(ic_condition_t* ic_cond) {
     if(ic_cond->common.status == INTERCEPTION_ENABLED) {
         SAH_TRACEZ_NOTICE(ME, "Condition [%s] Active, deactivate it", OBJECT_NAME(ic_cond->common.object));
+        if(ic_cond->nfqueue) {
+            amxo_connection_remove(packetinterception_get_parser(), nfqueue_get_fd(ic_cond->nfqueue));
+            nfqueue_delete(&ic_cond->nfqueue, true);
+        }
         fw_folder_delete_rules(ic_cond->folder);
         fw_folder_delete_rules(ic_cond->folder6);
         fw_commit(fw_rule_callback);
+        if(ic_cond->type == INTERCEPT) {
+            //Deactivated conditions go to the end of the list
+            amxc_llist_append(&cond_llist, &ic_cond->it);
+        }
         set_status(&ic_cond->common, INTERCEPTION_DISABLED);
     } else {
         SAH_TRACEZ_INFO(ME, "Condition [%s] already inactive, continue", OBJECT_NAME(ic_cond->common.object));
@@ -349,21 +283,7 @@ static bool ic_condition_deactivate(ic_condition_t* ic_cond) {
 void ic_condition_activate_deactivate_all(bool activate) {
     ic_condition_t* ic_cond = NULL;
 
-    amxc_llist_for_each(it, &bypass_cond_llist) {
-        ic_cond = amxc_llist_it_get_data(it, ic_condition_t, it);
-
-        if(ic_cond == NULL) {
-            continue;
-        }
-
-        if(activate) {
-            ic_condition_activate(ic_cond);
-        } else {
-            ic_condition_deactivate(ic_cond);
-        }
-    }
-
-    amxc_llist_for_each(it, &ic_cond_llist) {
+    amxc_llist_for_each(it, &cond_llist) {
         ic_cond = amxc_llist_it_get_data(it, ic_condition_t, it);
 
         if(ic_cond == NULL) {
@@ -381,10 +301,75 @@ void ic_condition_activate_deactivate_all(bool activate) {
     }
 }
 
-static void ic_condition_implement_changes_list(amxc_llist_t* llist) {
+ic_condition_t* ic_condition_create(amxd_object_t* object, ic_condition_type_t type) {
     ic_condition_t* ic_cond = NULL;
 
-    amxc_llist_for_each(it, llist) {
+    when_null(object, exit);
+
+    ic_cond = calloc(1, sizeof(ic_condition_t));
+    when_null(ic_cond, exit);
+
+    ic_cond->common.object = object;
+    ic_cond->type = type;
+    ic_cond->flags = INTERCEPTION_NEW;
+    set_status(&ic_cond->common, INTERCEPTION_DISABLED);
+
+    fw_folder_new(&ic_cond->folder);
+    fw_folder_new(&ic_cond->folder6);
+
+    amxc_llist_init(&ic_cond->comm_configs);
+
+    if(!ic_cond_init) {
+        amxc_llist_init(&cond_llist);
+        ic_cond_init = true;
+    }
+
+    if(type == BYPASS) {
+        //Make sure folder bypass folders are before interception folders
+        fw_folder_set_order(ic_cond->folder, 1);
+        fw_folder_set_order(ic_cond->folder6, 1);
+
+        // Bypass conditions are added to the beginning of the list.
+        amxc_llist_prepend(&cond_llist, &ic_cond->it);
+        if(bypass_cond_last == NULL) {
+            bypass_cond_last = &ic_cond->it;
+        }
+    } else {
+        amxc_llist_append(&cond_llist, &ic_cond->it);
+    }
+
+    object->priv = ic_cond;
+
+exit:
+    return ic_cond;
+}
+
+static void ic_condition_delete(ic_condition_t* ic_cond) {
+    SAH_TRACEZ_NOTICE(ME, "Delete Condition [%s]", OBJECT_NAME(ic_cond->common.object));
+
+    if(&ic_cond->it == bypass_cond_last) {
+        bypass_cond_last = amxc_llist_it_get_previous(&ic_cond->it);
+    }
+    amxc_llist_it_take(&ic_cond->it);
+    fw_folder_delete(&ic_cond->folder);
+    fw_folder_delete(&ic_cond->folder6);
+    fw_commit(fw_rule_callback);
+    //Interception Comm configs will be deleted by object destroy handler
+    amxc_llist_clean(&ic_cond->comm_configs, NULL);
+
+    if(ic_cond_init && amxc_llist_is_empty(&cond_llist)) {
+        amxc_llist_clean(&cond_llist, NULL);
+        ic_cond_init = false;
+    }
+
+    ic_cond->common.object->priv = NULL;
+    free(ic_cond);
+}
+
+bool ic_condition_implement_changes(void) {
+    ic_condition_t* ic_cond = NULL;
+
+    amxc_llist_for_each(it, &cond_llist) {
         ic_cond = amxc_llist_it_get_data(it, ic_condition_t, it);
 
         if(ic_cond == NULL) {
@@ -409,12 +394,6 @@ static void ic_condition_implement_changes_list(amxc_llist_t* llist) {
             ic_cond->flags = 0;
         }
     }
-}
-
-bool ic_condition_implement_changes(void) {
-
-    ic_condition_implement_changes_list(&ic_cond_llist);
-    ic_condition_implement_changes_list(&bypass_cond_llist);
 
     if(fw_apply() != 0) {
         SAH_TRACEZ_WARNING(ME, "fw_apply failed");
@@ -422,18 +401,15 @@ bool ic_condition_implement_changes(void) {
     return true;
 }
 
-static void ic_condition_implement_changes_deferred(UNUSED const amxc_var_t* const data, UNUSED void* const priv) {
-    ic_condition_implement_changes();
-}
-
-static bool ic_condition_condition_changed_list(condition_t* condition, amxc_llist_t* list, flags_t flag) {
+bool ic_condition_condition_changed(condition_t* condition, flags_t flag) {
     ic_condition_t* ic_cond = NULL;
     const char* cond_name = NULL;
     const char* cond_name_ic = NULL;
     bool changed = false;
 
+    when_null(condition, exit);
 
-    amxc_llist_for_each(it, list) {
+    amxc_llist_for_each(it, &cond_llist) {
         ic_cond = amxc_llist_it_get_data(it, ic_condition_t, it);
 
         if(ic_cond == NULL) {
@@ -463,23 +439,12 @@ static bool ic_condition_condition_changed_list(condition_t* condition, amxc_lli
         }
     }
 
-    return changed;
-}
-
-bool ic_condition_condition_changed(condition_t* condition, flags_t flag) {
-    bool ret = false;
-
-    when_null(condition, exit);
-
-    ret |= ic_condition_condition_changed_list(condition, &ic_cond_llist, flag);
-    ret |= ic_condition_condition_changed_list(condition, &bypass_cond_llist, flag);
-
-    if(ret) {
-        amxp_sigmngr_deferred_call(NULL, ic_condition_implement_changes_deferred, NULL, NULL);
+    if(changed) {
+        ic_condition_implement_changes();
     }
 
 exit:
-    return ret;
+    return changed;
 }
 
 void ic_condition_config_deleted(interception_config_t* config) {
@@ -487,19 +452,7 @@ void ic_condition_config_deleted(interception_config_t* config) {
 
     when_null(config, exit);
 
-    amxc_llist_for_each(it, &ic_cond_llist) {
-        ic_cond = amxc_llist_it_get_data(it, ic_condition_t, it);
-
-        if(ic_cond == NULL) {
-            continue;
-        }
-
-        if(ic_cond->config == config) {
-            ic_cond->flags = INTERCEPTION_DELETED;
-        }
-    }
-
-    amxc_llist_for_each(it, &bypass_cond_llist) {
+    amxc_llist_for_each(it, &cond_llist) {
         ic_cond = amxc_llist_it_get_data(it, ic_condition_t, it);
 
         if(ic_cond == NULL) {

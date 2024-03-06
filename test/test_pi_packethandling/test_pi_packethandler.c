@@ -94,6 +94,7 @@ void test_packethandler_dm_create(UNUSED void** state) {
     amxd_trans_set_value(int32_t, &trans, "Timeout", 100);
     amxd_trans_set_value(cstring_t, &trans, "DefaultVerdict", "DROP");
     amxd_trans_set_value(cstring_t, &trans, "DefaultMark", "1/1");
+
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     handle_events();
     amxd_trans_clean(&trans);
@@ -114,20 +115,22 @@ void test_packethandler_dm_create(UNUSED void** state) {
 }
 
 void test_packethandler_default_action(UNUSED void** state) {
-    nfqueue_packet_data_t packet;
-
-    packet.group = 1;
-    packet.id = 1;
-    packet.mark = 0;
-    packet.conntrack.mark = 0;
+    //mock a packet
+    expect_any(__wrap_nfqueue_read, nfqueue);
+    will_return(__wrap_nfqueue_read, 1);
+    will_return(__wrap_nfqueue_read, 1);
+    will_return(__wrap_nfqueue_read, 0);
+    will_return(__wrap_nfqueue_read, 0);
+    will_return(__wrap_nfqueue_read, 6);
+    will_return(__wrap_nfqueue_read, "Hello World");
+    will_return(__wrap_nfqueue_read, 0);
 
     expect_any(__wrap_nfqueue_judge_packet, nfqueue);
     expect_value(__wrap_nfqueue_judge_packet, pkt_id, 1);
     expect_value(__wrap_nfqueue_judge_packet, pkt_verdict, NF_ACCEPT);
-    expect_value(__wrap_nfqueue_judge_packet, mark, false);
-    expect_value(__wrap_nfqueue_judge_packet, pkt_mark, 0);
+    will_return(__wrap_nfqueue_judge_packet, 0);
 
-    packet_handler_packet_cb(ic_cond->nfqueue, &packet, ic_cond);
+    packet_handler_packet_cb(5, ic_cond);
 }
 
 void test_packethandler_dm_enable(UNUSED void** state) {
@@ -155,20 +158,19 @@ void test_packethandler_dm_enable(UNUSED void** state) {
 }
 
 void test_packethandler_timeout(UNUSED void** state) {
-    nfqueue_packet_data_t packet;
     amxd_object_t* object = NULL;
-    char* payload = "Hello World";
     uint32_t packets_received = 0;
     uint32_t packets_timeout = 0;
 
     // Mock a packet
-    packet.group = 5;
-    packet.id = 3;
-    packet.mark = 0;
-    packet.conntrack.mark = 0;
-    packet.conntrack.l4protocol = 17;
-    packet.payload = (unsigned char*) payload;
-    packet.payload_len = strlen(payload);
+    expect_any(__wrap_nfqueue_read, nfqueue);
+    will_return(__wrap_nfqueue_read, 5);
+    will_return(__wrap_nfqueue_read, 3);
+    will_return(__wrap_nfqueue_read, 0);
+    will_return(__wrap_nfqueue_read, 0);
+    will_return(__wrap_nfqueue_read, 17);
+    will_return(__wrap_nfqueue_read, "Hello World");
+    will_return(__wrap_nfqueue_read, 0);
 
     // Check if the mock comm config will send out the packet
     expect_string(dummy_send_packet, name, "dummy_1");
@@ -176,7 +178,7 @@ void test_packethandler_timeout(UNUSED void** state) {
     expect_value(dummy_send_packet, group, 5);
 
     // Mock a new packet being intercepted and check if timer is started
-    packet_handler_packet_cb(ic_cond->nfqueue, &packet, ic_cond);
+    packet_handler_packet_cb(5, ic_cond);
     handle_events();
     assert_int_equal(amxp_timer_get_state(ic_cond->handler->timer), amxp_timer_running);
 
@@ -184,11 +186,12 @@ void test_packethandler_timeout(UNUSED void** state) {
     expect_value(__wrap_ic_condition_find_by_qnum, qnum, 5);
 
     // Check that the default verdict will be given for the packet after timeout
-    expect_any(__wrap_nfqueue_judge_packet, nfqueue);
-    expect_value(__wrap_nfqueue_judge_packet, pkt_id, 3);
-    expect_value(__wrap_nfqueue_judge_packet, pkt_verdict, NF_DROP);
-    expect_value(__wrap_nfqueue_judge_packet, mark, true);
-    expect_value(__wrap_nfqueue_judge_packet, pkt_mark, 1);
+    expect_any(__wrap_nfqueue_judge_packet_mark, nfqueue);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_id, 3);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_verdict, NF_DROP);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_mark, 1);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 0 | packetinterception_get_notoffload_mark());
+    will_return(__wrap_nfqueue_judge_packet_mark, 0);
 
     read_sigalrm();
 
@@ -205,9 +208,7 @@ void test_packethandler_timeout(UNUSED void** state) {
 }
 
 void test_packethandler_reply(UNUSED void** state) {
-    nfqueue_packet_data_t packet;
     amxd_object_t* object = NULL;
-    char* payload = "Hello World";
     uint32_t packets_received = 0;
     uint32_t packets_handled = 0;
     amxc_var_t args;
@@ -219,13 +220,14 @@ void test_packethandler_reply(UNUSED void** state) {
     amxc_var_init(&ret);
 
     // Mock a packet
-    packet.group = 5;
-    packet.id = 4;
-    packet.mark = 0;
-    packet.conntrack.mark = 0;
-    packet.conntrack.l4protocol = 17;
-    packet.payload = (unsigned char*) payload;
-    packet.payload_len = strlen(payload);
+    expect_any(__wrap_nfqueue_read, nfqueue);
+    will_return(__wrap_nfqueue_read, 5);
+    will_return(__wrap_nfqueue_read, 4);
+    will_return(__wrap_nfqueue_read, 0);
+    will_return(__wrap_nfqueue_read, 0);
+    will_return(__wrap_nfqueue_read, 17);
+    will_return(__wrap_nfqueue_read, "Hello World");
+    will_return(__wrap_nfqueue_read, 0);
 
     // Check if the mock comm config will send out the packet
     expect_string(dummy_send_packet, name, "dummy_1");
@@ -233,18 +235,19 @@ void test_packethandler_reply(UNUSED void** state) {
     expect_value(dummy_send_packet, group, 5);
 
     // Mock a new packet being intercepted
-    packet_handler_packet_cb(ic_cond->nfqueue, &packet, ic_cond);
+    packet_handler_packet_cb(5, ic_cond);
     handle_events();
 
     // Check that the test intercept condition will be looked up after a mock reply is received
     expect_value(__wrap_ic_condition_find_by_qnum, qnum, 5);
 
     // // Check that a custom verdict will be given for the packet after a mock reply is received
-    expect_any(__wrap_nfqueue_judge_packet, nfqueue);
-    expect_value(__wrap_nfqueue_judge_packet, pkt_id, 4);
-    expect_value(__wrap_nfqueue_judge_packet, pkt_verdict, NF_ACCEPT);
-    expect_value(__wrap_nfqueue_judge_packet, mark, true);
-    expect_value(__wrap_nfqueue_judge_packet, pkt_mark, 3);
+    expect_any(__wrap_nfqueue_judge_packet_mark, nfqueue);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_id, 4);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_verdict, NF_ACCEPT);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_mark, 3);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 0 | packetinterception_get_notoffload_mark());
+    will_return(__wrap_nfqueue_judge_packet_mark, 0);
 
     //Send out a reply from the mock config
     verdict.verdict = NF_ACCEPT;
@@ -296,27 +299,24 @@ void test_packethandler_set_connmark(UNUSED void** state) {
     amxc_var_dump(&params, STDOUT_FILENO);
     assert_string_equal(GET_CHAR(&params, "Status"), "Enabled");
 
-    ic_cond->nr_of_packets = 4;
-
     amxd_trans_clean(&trans);
     amxc_var_clean(&params);
 }
 
 void test_packethandler_timeout_connmark(UNUSED void** state) {
-    nfqueue_packet_data_t packet;
     amxd_object_t* object = NULL;
-    char* payload = "Hello World";
     uint32_t packets_received = 0;
     uint32_t packets_timeout = 0;
 
     // Mock a packet
-    packet.group = 5;
-    packet.id = 3;
-    packet.mark = 0;
-    packet.conntrack.l4protocol = 17;
-    packet.payload = (unsigned char*) payload;
-    packet.payload_len = strlen(payload);
-    packet.conntrack.mark = 0;
+    expect_any(__wrap_nfqueue_read, nfqueue);
+    will_return(__wrap_nfqueue_read, 5);
+    will_return(__wrap_nfqueue_read, 3);
+    will_return(__wrap_nfqueue_read, 0);
+    will_return(__wrap_nfqueue_read, 0);
+    will_return(__wrap_nfqueue_read, 17);
+    will_return(__wrap_nfqueue_read, "Hello World");
+    will_return(__wrap_nfqueue_read, 0);
 
     // Check if the mock comm config will send out the packet
     expect_string(dummy_send_packet, name, "dummy_1");
@@ -324,7 +324,7 @@ void test_packethandler_timeout_connmark(UNUSED void** state) {
     expect_value(dummy_send_packet, group, 5);
 
     // Mock a new packet being intercepted and check if timer is started
-    packet_handler_packet_cb(ic_cond->nfqueue, &packet, ic_cond);
+    packet_handler_packet_cb(5, ic_cond);
     handle_events();
     assert_int_equal(amxp_timer_get_state(ic_cond->handler->timer), amxp_timer_running);
 
@@ -332,11 +332,12 @@ void test_packethandler_timeout_connmark(UNUSED void** state) {
     expect_value(__wrap_ic_condition_find_by_qnum, qnum, 5);
 
     // Check that the default verdict will be given for the packet after timeout
-    expect_any(__wrap_nfqueue_judge_packet_connmark, nfqueue);
-    expect_value(__wrap_nfqueue_judge_packet_connmark, pkt_id, 3);
-    expect_value(__wrap_nfqueue_judge_packet_connmark, pkt_verdict, NF_DROP);
-    expect_value(__wrap_nfqueue_judge_packet_connmark, pkt_mark, 0);
-    expect_value(__wrap_nfqueue_judge_packet_connmark, pkt_connmark, 5);
+    expect_any(__wrap_nfqueue_judge_packet_mark, nfqueue);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_id, 3);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_verdict, NF_DROP);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_mark, 0);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 4 | packetinterception_get_notoffload_mark());
+    will_return(__wrap_nfqueue_judge_packet_mark, 0);
 
     read_sigalrm();
 
@@ -353,9 +354,7 @@ void test_packethandler_timeout_connmark(UNUSED void** state) {
 }
 
 void test_packethandler_reply_connmark(UNUSED void** state) {
-    nfqueue_packet_data_t packet;
     amxd_object_t* object = NULL;
-    char* payload = "Hello World";
     uint32_t packets_received = 0;
     uint32_t packets_handled = 0;
     amxc_var_t args;
@@ -367,13 +366,14 @@ void test_packethandler_reply_connmark(UNUSED void** state) {
     amxc_var_init(&ret);
 
     // Mock a packet
-    packet.group = 5;
-    packet.id = 4;
-    packet.mark = 0;
-    packet.conntrack.mark = 6;
-    packet.conntrack.l4protocol = 17;
-    packet.payload = (unsigned char*) payload;
-    packet.payload_len = strlen(payload);
+    expect_any(__wrap_nfqueue_read, nfqueue);
+    will_return(__wrap_nfqueue_read, 5);
+    will_return(__wrap_nfqueue_read, 4);
+    will_return(__wrap_nfqueue_read, 0);
+    will_return(__wrap_nfqueue_read, 6);
+    will_return(__wrap_nfqueue_read, 17);
+    will_return(__wrap_nfqueue_read, "Hello World");
+    will_return(__wrap_nfqueue_read, 0);
 
     // Check if the mock comm config will send out the packet
     expect_string(dummy_send_packet, name, "dummy_1");
@@ -381,18 +381,19 @@ void test_packethandler_reply_connmark(UNUSED void** state) {
     expect_value(dummy_send_packet, group, 5);
 
     // Mock a new packet being intercepted
-    packet_handler_packet_cb(ic_cond->nfqueue, &packet, ic_cond);
+    packet_handler_packet_cb(5, ic_cond);
     handle_events();
 
     // Check that the test intercept condition will be looked up after a mock reply is received
     expect_value(__wrap_ic_condition_find_by_qnum, qnum, 5);
 
     // // Check that a custom verdict will be given for the packet after a mock reply is received
-    expect_any(__wrap_nfqueue_judge_packet_connmark, nfqueue);
-    expect_value(__wrap_nfqueue_judge_packet_connmark, pkt_id, 4);
-    expect_value(__wrap_nfqueue_judge_packet_connmark, pkt_verdict, NF_ACCEPT);
-    expect_value(__wrap_nfqueue_judge_packet_connmark, pkt_mark, 0);
-    expect_value(__wrap_nfqueue_judge_packet_connmark, pkt_connmark, 1);
+    expect_any(__wrap_nfqueue_judge_packet_mark, nfqueue);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_id, 4);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_verdict, NF_ACCEPT);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_mark, 0);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 0 | packetinterception_get_notoffload_mark());
+    will_return(__wrap_nfqueue_judge_packet_mark, 0);
 
     //Send out a reply from the mock config
     verdict.verdict = NF_ACCEPT;

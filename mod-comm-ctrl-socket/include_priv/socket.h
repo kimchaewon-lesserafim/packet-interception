@@ -68,6 +68,8 @@
 #include <packet-interception/variant_packet_data.h>
 #include <packet-interception/variant_packet_verdict.h>
 
+#include <netlink-utils/nfqueue.h>
+
 typedef struct {
     common_t common;
     imtp_connection_t* listen_conn;

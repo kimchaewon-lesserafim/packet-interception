@@ -75,9 +75,6 @@
 
 #define TEST_HANDLER    "handler-test"
 
-static amxo_parser_t parser;
-static const char* odl_defs = "test_pi_packethandler.odl";
-
 static amxm_module_t* mod = NULL;
 
 int dummy_send_packet(UNUSED const char* const function_name, amxc_var_t* args, UNUSED amxc_var_t* ret) {
@@ -102,74 +99,16 @@ int dummy_send_packet(UNUSED const char* const function_name, amxc_var_t* args, 
     return 0;
 }
 
-void handle_events(void) {
-    printf("Handling events ");
-    while(amxp_signal_read() == 0) {
-        printf(".");
-    }
-    printf("\n");
-}
-
-void read_sigalrm(void) {
-    sigset_t mask;
-    int sfd;
-    struct signalfd_siginfo fdsi;
-    ssize_t s;
-
-    sigemptyset(&mask);
-    sigaddset(&mask, SIGALRM);
-
-    sigprocmask(SIG_BLOCK, &mask, NULL);
-
-    sfd = signalfd(-1, &mask, 0);
-    s = read(sfd, &fdsi, sizeof(struct signalfd_siginfo));
-    assert_int_equal(s, sizeof(struct signalfd_siginfo));
-    if(fdsi.ssi_signo == SIGALRM) {
-        printf("Got SIGALRM\n");
-    } else {
-        printf("Read unexpected signal\n");
-    }
-}
-
 int test_packethandling_setup(UNUSED void** state) {
     amxm_shared_object_t* so = amxm_get_so("self");
-    amxd_object_t* root_obj = NULL;
-    amxd_dm_t* dm = mock_init_dm();
-    int retval = 0;
+    amxd_dm_t* dm = mock_get_dm();
 
-    assert_int_equal(amxo_parser_init(&parser), 0);
-
-    root_obj = amxd_dm_get_root(dm);
-    assert_non_null(root_obj);
-
-    // actions
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_instance_cleanup", AMXO_FUNC(_handler_instance_cleanup)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_stats_read", AMXO_FUNC(_handler_stats_read)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_stats_list", AMXO_FUNC(_handler_stats_list)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_stats_describe", AMXO_FUNC(_handler_stats_describe)), 0);
-
-    //events
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_start", AMXO_FUNC(_handler_start)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_stop", AMXO_FUNC(_handler_stop)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_added", AMXO_FUNC(_handler_added)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_changed", AMXO_FUNC(_handler_changed)), 0);
-
-    amxo_resolver_ftab_add(&parser, "packetinterception_start", AMXO_FUNC(_packetinterception_start));
-    amxo_resolver_ftab_add(&parser, "packetinterception_enabled_changed", AMXO_FUNC(_packetinterception_enabled_changed));
-
-    //checks
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_check_mark", AMXO_FUNC(_handler_check_mark)), 0);
-
-    retval = amxo_parser_parse_file(&parser, odl_defs, root_obj);
-    printf("PARSER MESSAGE = %s\n", amxc_string_get(&parser.msg, 0));
-    assert_int_equal(retval, 0);
-
-    handle_events();
+    mock_init();
 
     amxm_module_register(&mod, so, TEST_MOD);
     assert_int_equal(amxm_module_add_function(mod, "send-packet", dummy_send_packet), 0);
 
-    assert_int_equal(_packetinterception_main(0, dm, &parser), 0);
+    assert_int_equal(_packetinterception_main(0, dm, mock_get_parser()), 0);
 
     amxp_sigmngr_emit_signal(&dm->sigmngr, "app:start", NULL);
 
@@ -182,8 +121,8 @@ int test_packethandling_setup(UNUSED void** state) {
 
 int test_packethandling_teardown(UNUSED void** state) {
     test_ic_condition_delete();
-    amxo_parser_clean(&parser);
-    mock_cleanup_dm();
+
+    mock_cleanup();
 
     return 0;
 }

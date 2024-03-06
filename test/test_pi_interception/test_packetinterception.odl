@@ -22,7 +22,7 @@
 
     netfilter_queue = {
         queue_number_min = 2,
-        queue_number_max = 20
+        queue_number_max = 32
     };
 
 }

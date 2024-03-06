@@ -82,10 +82,7 @@ typedef struct {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
     amxm_module_t* mod;
-    uint32_t qnum_min;
-    uint32_t qnum_max;
-    uint32_t skiplog_mark;
-    uint32_t tcpreset_mark;
+    conntrack_t* conntrack;
 } packetinterception_app_t;
 
 static packetinterception_app_t app;
@@ -135,20 +132,49 @@ amxm_module_t* PRIVATE packetinterception_get_module(void) {
     return app.mod;
 }
 
-uint32_t packetinterception_get_qnum_min(void) {
-    return app.qnum_min;
+conntrack_t* packetinterception_get_conntrack(void) {
+    return app.conntrack;
 }
 
-uint32_t packetinterception_get_qnum_max(void) {
-    return app.qnum_max;
+uint32_t packetinterception_get_qnum_min_max(bool min) {
+    amxc_var_t* netfilter_queue = amxo_parser_get_config(app.parser, "netfilter");
+    int qnum = 0;
+
+    if(min) {
+        qnum = GET_UINT32(netfilter_queue, "queue_number_min");
+    } else {
+        qnum = GET_UINT32(netfilter_queue, "queue_number_max");
+    }
+
+    if(qnum == 0) {
+        if(min) {
+            SAH_TRACEZ_WARNING(ME, "Failed to get queue number minimum, using default [%d]", 1);
+            qnum = 1;
+        } else {
+            SAH_TRACEZ_WARNING(ME, "Failed to get queue number maximum, using default [%d]", UINT32_MAX);
+            qnum = UINT32_MAX;
+        }
+    }
+
+    return qnum;
 }
 
-uint32_t packetinterception_get_skiplog_mark(void) {
-    return app.skiplog_mark;
+uint32_t packetinterception_get_notoffload_mark(void) {
+    amxc_var_t* conntrack = amxo_parser_get_config(app.parser, "conntrack");
+    int mark = 0;
+
+    mark = GET_UINT32(conntrack, "notoffload_mark");
+
+    return mark;
 }
 
 uint32_t packetinterception_get_tcpreset_mark(void) {
-    return app.tcpreset_mark;
+    amxc_var_t* conntrack = amxo_parser_get_config(app.parser, "conntrack");
+    int mark = 0;
+
+    mark = GET_UINT32(conntrack, "tcpreset_mark");
+
+    return mark;
 }
 
 const char* object_da_string(amxd_object_t* const object, const char* name) {
@@ -190,30 +216,20 @@ out:
     return;
 }
 
+static void conntrack_read_cb(UNUSED int fd, UNUSED void* priv) {
+    conntrack_read(app.conntrack);
+}
+
 static void packetinterception_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     amxm_shared_object_t* so = amxm_so_get_current();
-    amxc_var_t* netfilter_queue = amxo_parser_get_config(parser, "netfilter_queue");
-    amxc_var_t* conntrack = amxo_parser_get_config(parser, "conntrack");
 
     app.dm = dm;
     app.parser = parser;
-    app.qnum_min = GETP_UINT32(netfilter_queue, "queue_number_min");
-    app.qnum_max = GETP_UINT32(netfilter_queue, "queue_number_max");
-    app.skiplog_mark = GETP_UINT32(conntrack, "skiplog_mark");
-    app.tcpreset_mark = GETP_UINT32(conntrack, "tcp-reset_mark");
     app.common.object = amxd_dm_findf(dm, "PacketInterception");
+    conntrack_new(&app.conntrack, 0);
+    amxo_connection_add(parser, conntrack_get_fd(app.conntrack), conntrack_read_cb, NULL, AMXO_CUSTOM, NULL);
 
     amxm_module_register(&app.mod, so, ME);
-
-    if(app.qnum_min == 0) {
-        SAH_TRACEZ_WARNING(ME, "Failed to get queue number minimum, using default [%d]", 1);
-        app.qnum_min = 1;
-    }
-
-    if(app.qnum_max == 0) {
-        SAH_TRACEZ_WARNING(ME, "Failed to get queue number maximum, using default [%d]", UINT32_MAX);
-        app.qnum_max = UINT32_MAX;
-    }
 
     comm_config_init();
 
@@ -223,10 +239,10 @@ static void packetinterception_init(amxd_dm_t* dm, amxo_parser_t* parser) {
 }
 
 static void packetinterception_exit(amxd_dm_t* dm UNUSED, amxo_parser_t* parser UNUSED) {
+    amxo_connection_remove(app.parser, conntrack_get_fd(app.conntrack));
+    conntrack_delete(&app.conntrack);
     app.dm = NULL;
     app.parser = NULL;
-    app.qnum_min = 0;
-    app.qnum_max = 0;
 
     comm_config_cleanup();
     netmodel_cleanup();

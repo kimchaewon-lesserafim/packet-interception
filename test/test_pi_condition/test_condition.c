@@ -76,45 +76,12 @@
 
 #define TEST_CONDITION      "cond-test"
 
-static amxo_parser_t parser;
-static const char* odl_defs = "../../odl/packet-interception_definition.odl";
-
-static void handle_events(void) {
-    while(amxp_signal_read() == 0) {
-    }
-}
-
 int test_condition_setup(UNUSED void** state) {
-    amxd_object_t* root_obj = NULL;
-    amxd_dm_t* dm = mock_init_dm();
-    int retval = 0;
+    amxd_dm_t* dm = mock_get_dm();
 
-    assert_int_equal(amxo_parser_init(&parser), 0);
-    root_obj = amxd_dm_get_root(dm);
-    assert_non_null(root_obj);
+    mock_init();
 
-    // actions
-    amxo_resolver_ftab_add(&parser, "cond_instance_cleanup", AMXO_FUNC(_cond_instance_cleanup));
-
-    //events
-    amxo_resolver_ftab_add(&parser, "cond_start", AMXO_FUNC(_cond_start));
-    amxo_resolver_ftab_add(&parser, "cond_stop", AMXO_FUNC(_cond_stop));
-    amxo_resolver_ftab_add(&parser, "cond_added", AMXO_FUNC(_cond_added));
-    amxo_resolver_ftab_add(&parser, "cond_changed", AMXO_FUNC(_cond_changed));
-
-    //checks
-    amxo_resolver_ftab_add(&parser, "cond_check_IP", AMXO_FUNC(_cond_check_IP));
-    amxo_resolver_ftab_add(&parser, "cond_list_check_protocol", AMXO_FUNC(_cond_list_check_protocol));
-    amxo_resolver_ftab_add(&parser, "cond_list_check_port", AMXO_FUNC(_cond_list_check_port));
-    amxo_resolver_ftab_add(&parser, "cond_list_check_connstate", AMXO_FUNC(_cond_list_check_connstate));
-
-    retval = amxo_parser_parse_file(&parser, odl_defs, root_obj);
-    printf("PARSER MESSAGE = %s\n", amxc_string_get(&parser.msg, 0));
-    assert_int_equal(retval, 0);
-
-    handle_events();
-
-    assert_int_equal(_packetinterception_main(0, dm, &parser), 0);
+    assert_int_equal(_packetinterception_main(0, dm, mock_get_parser()), 0);
     amxp_sigmngr_emit_signal(&dm->sigmngr, "app:start", NULL);
 
     handle_events();
@@ -129,9 +96,11 @@ int test_condition_teardown(UNUSED void** state) {
 
     handle_events();
 
-    assert_int_equal(_packetinterception_main(1, dm, &parser), 0);
-    amxo_parser_clean(&parser);
-    mock_cleanup_dm();
+    assert_int_equal(_packetinterception_main(1, dm, mock_get_parser()), 0);
+
+    handle_events();
+
+    mock_cleanup();
 
     return 0;
 }

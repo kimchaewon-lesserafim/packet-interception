@@ -174,7 +174,6 @@ bool comm_config_send_packet_next(ic_condition_t* ic_cond, packet_id_t* packet, 
     amxc_var_set_packet_data_t(&var_packet_data, data);
     parser = amxc_string_get(&config->parser, 0);
     when_false(parser_parse(parser, &dest, &var_packet_data), exit);
-    //when_false_trace(parser_parse(parser, &dest, &var_packet_data), exit, INFO, "Could not parse packet");
 
     ret = comm_config_send_packet(config, packet, &dest);
 
