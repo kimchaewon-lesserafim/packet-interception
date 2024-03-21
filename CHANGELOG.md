@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.2.3 - 2024-03-21(17:30:28 +0000)
+
+### Changes
+
+- Useragent collection is broken on tmnet generic since v05.65.00
+
 ## Release v0.2.2 - 2024-03-06(15:24:36 +0000)
 
 ### Changes
