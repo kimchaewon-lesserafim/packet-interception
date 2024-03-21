@@ -107,8 +107,8 @@
     };
 
     conntrack = {
-        notoffload_mark = 1,
-        tcpreset_mark = 2
+        notoffload_mark = 16,
+        tcpreset_mark = 32
     };
 
     sahtrace = {
