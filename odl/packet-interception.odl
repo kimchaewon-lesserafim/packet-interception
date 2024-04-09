@@ -59,6 +59,7 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include "global_amxb_timeouts.odl";
 
 %config {
     name = "packet-interception";
