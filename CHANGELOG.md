@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.2.4 - 2024-04-10(10:00:45 +0000)
+
+### Changes
+
+- Make amxb timeouts configurable
+
 ## Release v0.2.3 - 2024-03-21(17:30:28 +0000)
 
 ### Changes
