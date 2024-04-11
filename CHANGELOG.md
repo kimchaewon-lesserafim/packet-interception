@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.2.5 - 2024-04-11(07:52:14 +0000)
+
+### Changes
+
+- [ServiceId][AMX} No more packet information
+
 ## Release v0.2.4 - 2024-04-10(10:00:45 +0000)
 
 ### Changes
