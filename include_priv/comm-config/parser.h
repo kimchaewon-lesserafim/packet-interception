@@ -65,7 +65,7 @@
 
 #include "packet-interception.h"
 
-bool parser_parse(const char* parser, amxc_var_t* dest, amxc_var_t* data);
+bool parser_parse(const char* parser, const char* interception, amxc_var_t* dest, amxc_var_t* data);
 
 void parser_init(void);
 

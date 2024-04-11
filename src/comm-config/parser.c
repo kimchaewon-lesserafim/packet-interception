@@ -72,7 +72,7 @@
 
 #define ME "parser"
 
-bool parser_parse(const char* parser, amxc_var_t* dest, amxc_var_t* data) {
+bool parser_parse(const char* parser, const char* interception, amxc_var_t* dest, amxc_var_t* data) {
     bool ret = false;
     int res = -1;
 
@@ -83,7 +83,11 @@ bool parser_parse(const char* parser, amxc_var_t* dest, amxc_var_t* data) {
     if(STRING_EMPTY(parser)) {
         amxc_var_copy(dest, data);
     } else {
-        res = amxm_execute_function(parser, parser, "packet-parser", data, dest);
+        if(strcmp(interception, "Flowmonitor") == 0) {
+            res = amxm_execute_function(parser, parser, "flow-parser", data, dest);
+        } else {
+            res = amxm_execute_function(parser, parser, "packet-parser", data, dest);
+        }
         if(res) {
             goto exit;
         }
