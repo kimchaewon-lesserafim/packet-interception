@@ -63,6 +63,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
 #include "packet-interception.h"
 
@@ -88,9 +89,7 @@ bool parser_parse(const char* parser, const char* interception, amxc_var_t* dest
         } else {
             res = amxm_execute_function(parser, parser, "packet-parser", data, dest);
         }
-        if(res) {
-            goto exit;
-        }
+        when_failed_trace(res, exit, INFO, "Could not parse");
     }
 
     ret = true;

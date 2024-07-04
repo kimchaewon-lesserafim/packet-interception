@@ -73,7 +73,7 @@
 static amxc_llist_t condition_llist;
 static bool cond_init = false;
 
-bool condition_implement(condition_t* condition, fw_folder_t* folder) {
+bool condition_implement(condition_t* condition, fw_folder_t* folder, bool reply) {
     fw_rule_t* r = NULL;
     fw_rule_t* s = NULL;
     bool res = false;
@@ -85,11 +85,19 @@ bool condition_implement(condition_t* condition, fw_folder_t* folder) {
     }
 
     if(!amxc_string_is_empty(&condition->source)) {
-        fw_rule_set_source(r, amxc_string_get(&condition->source, 0));
+        if(reply == false) {
+            fw_rule_set_source(r, amxc_string_get(&condition->source, 0));
+        } else {
+            fw_rule_set_destination(r, amxc_string_get(&condition->source, 0));
+        }
     }
 
     if(!amxc_string_is_empty(&condition->destination)) {
-        fw_rule_set_destination(r, amxc_string_get(&condition->destination, 0));
+        if(reply == false) {
+            fw_rule_set_destination(r, amxc_string_get(&condition->destination, 0));
+        } else {
+            fw_rule_set_source(r, amxc_string_get(&condition->destination, 0));
+        }
     }
 
     if(!amxc_string_is_empty(&condition->connstates)) {
@@ -98,7 +106,7 @@ bool condition_implement(condition_t* condition, fw_folder_t* folder) {
 
     fw_folder_push_rule(folder, r);
 
-    if(!amxc_string_is_empty(&condition->source_mac)) {
+    if(!amxc_string_is_empty(&condition->source_mac) && (reply == false)) {
         fw_folder_set_feature(folder, FW_FEATURE_SOURCE_MAC);
         s = fw_folder_fetch_feature_rule(folder, FW_FEATURE_SOURCE_MAC);
         if(s == NULL) {
@@ -129,35 +137,59 @@ bool condition_implement(condition_t* condition, fw_folder_t* folder) {
     }
 
     if(condition->nr_of_src_ports > 0) {
-        fw_folder_set_feature(folder, FW_FEATURE_SOURCE_PORT);
+        if(reply == false) {
+            fw_folder_set_feature(folder, FW_FEATURE_SOURCE_PORT);
 
-        for(int i = 0; i < condition->nr_of_src_ports; i++) {
-            s = fw_folder_fetch_feature_rule(folder, FW_FEATURE_SOURCE_PORT);
-            if(s == NULL) {
-                SAH_TRACEZ_ERROR(ME, "Failed to fetch feature rule");
-                goto exit;
+            for(int i = 0; i < condition->nr_of_src_ports; i++) {
+                s = fw_folder_fetch_feature_rule(folder, FW_FEATURE_SOURCE_PORT);
+                if(s == NULL) {
+                    SAH_TRACEZ_ERROR(ME, "Failed to fetch feature rule");
+                    goto exit;
+                }
+                fw_rule_set_source_port(s, condition->src_ports[i]);
+                fw_folder_push_rule(folder, s);
             }
-            fw_rule_set_source_port(s, condition->src_ports[i]);
-            fw_folder_push_rule(folder, s);
+        } else {
+            fw_folder_set_feature(folder, FW_FEATURE_DESTINATION_PORT);
+
+            for(int i = 0; i < condition->nr_of_src_ports; i++) {
+                s = fw_folder_fetch_feature_rule(folder, FW_FEATURE_DESTINATION_PORT);
+                if(s == NULL) {
+                    SAH_TRACEZ_ERROR(ME, "Failed to fetch feature rule");
+                    goto exit;
+                }
+                fw_rule_set_destination_port(s, condition->src_ports[i]);
+                fw_folder_push_rule(folder, s);
+            }
         }
-    } else {
-        fw_folder_unset_feature(folder, FW_FEATURE_SOURCE_PORT);
     }
 
     if(condition->nr_of_dst_ports > 0) {
-        fw_folder_set_feature(folder, FW_FEATURE_DESTINATION_PORT);
+        if(reply == false) {
+            fw_folder_set_feature(folder, FW_FEATURE_DESTINATION_PORT);
 
-        for(int i = 0; i < condition->nr_of_dst_ports; i++) {
-            s = fw_folder_fetch_feature_rule(folder, FW_FEATURE_DESTINATION_PORT);
-            if(s == NULL) {
-                SAH_TRACEZ_ERROR(ME, "Failed to fetch feature rule");
-                goto exit;
+            for(int i = 0; i < condition->nr_of_dst_ports; i++) {
+                s = fw_folder_fetch_feature_rule(folder, FW_FEATURE_DESTINATION_PORT);
+                if(s == NULL) {
+                    SAH_TRACEZ_ERROR(ME, "Failed to fetch feature rule");
+                    goto exit;
+                }
+                fw_rule_set_destination_port(s, condition->dst_ports[i]);
+                fw_folder_push_rule(folder, s);
             }
-            fw_rule_set_destination_port(s, condition->dst_ports[i]);
-            fw_folder_push_rule(folder, s);
+        } else {
+            fw_folder_set_feature(folder, FW_FEATURE_SOURCE_PORT);
+
+            for(int i = 0; i < condition->nr_of_dst_ports; i++) {
+                s = fw_folder_fetch_feature_rule(folder, FW_FEATURE_SOURCE_PORT);
+                if(s == NULL) {
+                    SAH_TRACEZ_ERROR(ME, "Failed to fetch feature rule");
+                    goto exit;
+                }
+                fw_rule_set_source_port(s, condition->dst_ports[i]);
+                fw_folder_push_rule(folder, s);
+            }
         }
-    } else {
-        fw_folder_unset_feature(folder, FW_FEATURE_DESTINATION_PORT);
     }
 
     res = true;

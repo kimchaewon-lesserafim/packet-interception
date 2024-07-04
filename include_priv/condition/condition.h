@@ -84,7 +84,7 @@ typedef struct  {
     amxc_string_t connstates;
 } condition_t;
 
-bool condition_implement(condition_t* condition, fw_folder_t* folder);
+bool condition_implement(condition_t* condition, fw_folder_t* folder, bool reply);
 
 condition_t* condition_find(const char* name);
 

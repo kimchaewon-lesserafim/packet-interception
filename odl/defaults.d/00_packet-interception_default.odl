@@ -151,6 +151,7 @@
                         parameter Condition = HTTP;
                         parameter NumberOfPackets = 4;
                         parameter PacketHandler = default_handler;
+                        parameter Direction = both;
 
                         object CommunicationConfig {
                             instance add(Alias=http_socket) {
@@ -162,8 +163,9 @@
                     instance add(Alias=HTTPS) {
                         parameter Enable = 1;
                         parameter Condition = HTTPS;
-                        parameter NumberOfPackets = 4;
+                        parameter NumberOfPackets = 6;
                         parameter PacketHandler = default_handler;
+                        parameter Direction = both;
 
                         object CommunicationConfig {
                             instance add(Alias=https_socket) {
@@ -194,7 +196,7 @@
                 object Bypass {
                     instance add(Alias=local_traffic) {
                         parameter Enable = 1;
-                        parameter Condition = local_traffic; 
+                        parameter Condition = local_traffic;
                     }
                 }
 
@@ -217,6 +219,35 @@
                         parameter Condition = HTTP;
                         parameter NumberOfPackets = 3;
                         parameter PacketHandler = default_handler;
+
+                        object CommunicationConfig {
+                            instance add(Alias=http_socket) {
+                                parameter CommunicationConfig=http_socket;
+                            }
+                        }
+                    }
+                }
+            }
+
+            instance add(Alias=Output) {
+                parameter Enable = 1;
+                parameter TrafficRoute = OUTPUT;
+
+                object Bypass {
+                    instance add(Alias=local_traffic) {
+                        parameter Enable = 1;
+                        parameter Condition = local_traffic;
+                        parameter Direction = reply;
+                    }
+                }
+
+                object Intercept {
+                    instance add(Alias=HTTP) {
+                        parameter Enable = 1;
+                        parameter Condition = HTTP;
+                        parameter NumberOfPackets = 1;
+                        parameter PacketHandler = default_handler;
+                        parameter Direction = reply;
 
                         object CommunicationConfig {
                             instance add(Alias=http_socket) {

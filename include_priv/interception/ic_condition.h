@@ -83,8 +83,11 @@ typedef struct  {
     ic_condition_type_t type;
     uint32_t qnum;
     uint32_t nr_of_packets;
+    fw_direction_t direction;
     fw_folder_t* folder;
     fw_folder_t* folder6;
+    fw_folder_t* folder_reply;
+    fw_folder_t* folder6_reply;
     nfqueue_t* nfqueue;
     packet_handler_t* handler;
     amxc_llist_t comm_configs;

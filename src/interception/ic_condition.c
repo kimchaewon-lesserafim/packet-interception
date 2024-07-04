@@ -142,7 +142,7 @@ exit:
     return ret;
 }
 
-static bool ic_condition_implement(ic_condition_t* ic_cond, bool ipv4) {
+static bool ic_condition_implement(ic_condition_t* ic_cond, bool ipv4, bool reply) {
     fw_rule_t* r = NULL;
     fw_folder_t* folder = NULL;
     const char* table = NULL;
@@ -151,7 +151,19 @@ static bool ic_condition_implement(ic_condition_t* ic_cond, bool ipv4) {
 
     when_null(ic_cond, exit);
 
-    folder = ipv4 ? ic_cond->folder : ic_cond->folder6;
+    if(ipv4) {
+        if(reply) {
+            folder = ic_cond->folder_reply;
+        } else {
+            folder = ic_cond->folder;
+        }
+    } else {
+        if(reply) {
+            folder = ic_cond->folder6_reply;
+        } else {
+            folder = ic_cond->folder6;
+        }
+    }
 
     r = fw_folder_fetch_default_rule(folder);
     if(r == NULL) {
@@ -170,7 +182,7 @@ static bool ic_condition_implement(ic_condition_t* ic_cond, bool ipv4) {
         fw_rule_set_connbytes_min(r, 0);
         fw_rule_set_connbytes_max(r, ic_cond->nr_of_packets);
         fw_rule_set_connbytes_param(r, "packets");
-        fw_rule_set_connbytes_direction(r, "both");
+        fw_rule_set_connbytes_direction(r, fw_direction_to_char(ic_cond->direction));
 
         fw_rule_set_target_nfqueue_options(r, ic_cond->qnum, 1, 0);
     } else if(ic_cond->type == BYPASS) {
@@ -179,7 +191,7 @@ static bool ic_condition_implement(ic_condition_t* ic_cond, bool ipv4) {
 
     fw_folder_push_rule(folder, r);
 
-    if(!condition_implement(ic_cond->condition, folder)) {
+    if(!condition_implement(ic_cond->condition, folder, reply)) {
         goto exit;
     }
 
@@ -192,35 +204,55 @@ exit:
 }
 
 static bool ic_condition_activate(ic_condition_t* ic_cond) {
-    bool res = false;
     bool enabled = amxd_object_get_value(bool, ic_cond->common.object, "Enable", NULL);
 
     if(enabled && (ic_cond->config->common.status == INTERCEPTION_ENABLED) && packetinterception_get_enable()) {
         if(ic_cond->common.status != INTERCEPTION_ENABLED) {
 
-            when_false(ic_condition_get_num(ic_cond, &ic_cond->qnum), error);
-
-            if(!ic_cond->condition) {
-                SAH_TRACEZ_INFO(ME, "No valid condition specified");
-                set_status(&ic_cond->common, INTERCEPTION_ERROR_MISCONFIG);
-                goto error;
-            }
+            when_false_status(ic_condition_get_num(ic_cond, &ic_cond->qnum), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+            when_null_status(ic_cond->condition, error, set_status(&ic_cond->common, INTERCEPTION_ERROR_MISCONFIG));
 
             if(ic_cond->condition->ipversion != 6) {
                 SAH_TRACEZ_INFO(ME, "Apply IPV4 Condition");
-                res = ic_condition_implement(ic_cond, 1);
-                if(res == false) {
-                    set_status(&ic_cond->common, INTERCEPTION_ERROR);
-                    goto error;
+                switch(ic_cond->direction) {
+                case ORIGINAL:
+                    when_false_status(ic_condition_implement(ic_cond, true, false), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+                    break;
+                case REPLY:
+                    when_false_status(ic_condition_implement(ic_cond, true, true), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+                    break;
+                case BOTH:
+                    when_false_status(ic_condition_implement(ic_cond, true, false), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+
+                    bool reply_needed = (!amxc_string_is_empty(&ic_cond->condition->source)) || (!amxc_string_is_empty(&ic_cond->condition->destination)) ||
+                        (ic_cond->condition->nr_of_src_ports > 0) || (ic_cond->condition->nr_of_dst_ports > 0);
+
+                    if(reply_needed) {
+                        when_false_status(ic_condition_implement(ic_cond, true, true), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+                    }
+                    break;
                 }
             }
 
             if(ic_cond->condition->ipversion != 4) {
                 SAH_TRACEZ_INFO(ME, "Apply IPV6 Condition");
-                res = ic_condition_implement(ic_cond, 0);
-                if(res == false) {
-                    set_status(&ic_cond->common, INTERCEPTION_ERROR);
-                    goto error;
+                switch(ic_cond->direction) {
+                case ORIGINAL:
+                    when_false_status(ic_condition_implement(ic_cond, false, false), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+                    break;
+                case REPLY:
+                    when_false_status(ic_condition_implement(ic_cond, false, true), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+                    break;
+                case BOTH:
+                    when_false_status(ic_condition_implement(ic_cond, false, false), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+
+                    bool reply_needed = (!amxc_string_is_empty(&ic_cond->condition->source)) || (!amxc_string_is_empty(&ic_cond->condition->destination)) ||
+                        (ic_cond->condition->nr_of_src_ports > 0) || (ic_cond->condition->nr_of_dst_ports > 0);
+
+                    if(reply_needed) {
+                        when_false_status(ic_condition_implement(ic_cond, false, true), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+                    }
+                    break;
                 }
             }
 
@@ -255,8 +287,10 @@ error:
     }
     fw_folder_delete_rules(ic_cond->folder);
     fw_folder_delete_rules(ic_cond->folder6);
+    fw_folder_delete_rules(ic_cond->folder_reply);
+    fw_folder_delete_rules(ic_cond->folder6_reply);
     fw_commit(fw_rule_callback);
-    return res;
+    return false;
 }
 
 static bool ic_condition_deactivate(ic_condition_t* ic_cond) {
@@ -268,6 +302,8 @@ static bool ic_condition_deactivate(ic_condition_t* ic_cond) {
         }
         fw_folder_delete_rules(ic_cond->folder);
         fw_folder_delete_rules(ic_cond->folder6);
+        fw_folder_delete_rules(ic_cond->folder_reply);
+        fw_folder_delete_rules(ic_cond->folder6_reply);
         fw_commit(fw_rule_callback);
         if(ic_cond->type == INTERCEPT) {
             //Deactivated conditions go to the end of the list
@@ -316,6 +352,8 @@ ic_condition_t* ic_condition_create(amxd_object_t* object, ic_condition_type_t t
 
     fw_folder_new(&ic_cond->folder);
     fw_folder_new(&ic_cond->folder6);
+    fw_folder_new(&ic_cond->folder_reply);
+    fw_folder_new(&ic_cond->folder6_reply);
 
     amxc_llist_init(&ic_cond->comm_configs);
 
@@ -328,6 +366,8 @@ ic_condition_t* ic_condition_create(amxd_object_t* object, ic_condition_type_t t
         //Make sure folder bypass folders are before interception folders
         fw_folder_set_order(ic_cond->folder, 1);
         fw_folder_set_order(ic_cond->folder6, 1);
+        fw_folder_set_order(ic_cond->folder_reply, 1);
+        fw_folder_set_order(ic_cond->folder6_reply, 1);
 
         // Bypass conditions are added to the beginning of the list.
         amxc_llist_prepend(&cond_llist, &ic_cond->it);
@@ -353,6 +393,8 @@ static void ic_condition_delete(ic_condition_t* ic_cond) {
     amxc_llist_it_take(&ic_cond->it);
     fw_folder_delete(&ic_cond->folder);
     fw_folder_delete(&ic_cond->folder6);
+    fw_folder_delete(&ic_cond->folder_reply);
+    fw_folder_delete(&ic_cond->folder6_reply);
     fw_commit(fw_rule_callback);
     //Interception Comm configs will be deleted by object destroy handler
     amxc_llist_clean(&ic_cond->comm_configs, NULL);

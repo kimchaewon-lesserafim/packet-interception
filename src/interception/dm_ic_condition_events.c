@@ -105,6 +105,7 @@ static int ic_cond_init(UNUSED amxd_object_t* templ, amxd_object_t* instance, vo
     ic_cond->nr_of_packets = amxd_object_get_value(uint32_t, instance, "NumberOfPackets", NULL);
     ic_cond->condition = condition_find(object_da_string(ic_cond->common.object, "Condition"));
     ic_cond->handler = packet_handler_find(object_da_string(ic_cond->common.object, "PacketHandler"));
+    ic_cond->direction = fw_direction_from_char(object_da_string(ic_cond->common.object, "Direction"));
 
 exit:
     return 1;
@@ -163,6 +164,7 @@ void _ic_cond_changed(UNUSED const char* const sig_name,
     amxc_var_t* nrofpackets = NULL;
     const char* condition_name = NULL;
     const char* handler_name = NULL;
+    const char* direction = NULL;
 
     // Status or number of comm config update should not trigger interception_config_implement_changes
     amxc_var_take_it(status_var);
@@ -196,6 +198,13 @@ void _ic_cond_changed(UNUSED const char* const sig_name,
     nrofpackets = GETP_ARG(params, "NumberOfPackets.to");
     if(nrofpackets) {
         ic_cond->nr_of_packets = amxc_var_dyncast(int32_t, nrofpackets);
+        ic_cond->flags = INTERCEPTION_MODIFIED;
+    }
+
+    direction = GETP_CHAR(params, "Direction.to");
+    if(direction != NULL) {
+        ic_cond->direction = fw_direction_from_char(direction);
+        ic_cond->flags = INTERCEPTION_MODIFIED;
     }
 
     if(ic_cond->flags == INTERCEPTION_MODIFIED) {

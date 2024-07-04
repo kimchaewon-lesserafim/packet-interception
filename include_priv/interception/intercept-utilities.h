@@ -76,6 +76,15 @@ typedef enum {
     INTERCEPTION_MARKED = 8,
 } flags_t;
 
+typedef enum {
+    ORIGINAL,
+    REPLY,
+    BOTH
+} fw_direction_t;
+
+const char* fw_direction_to_char(fw_direction_t direction);
+fw_direction_t fw_direction_from_char(const char* direction);
+
 bool fw_rule_callback(const fw_rule_t* const rule, const fw_rule_flag_t flag, const char* chain, const char* table, int index);
 bool firewall_implement_changes(void);
 

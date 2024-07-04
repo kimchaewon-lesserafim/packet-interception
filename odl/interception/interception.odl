@@ -163,7 +163,20 @@
             */
             %persistent string Condition {
                 on action validate call check_maximum_length 64;
-            }			
+            }
+
+            /**
+            * Defines in which direction packets should not be intercepted. Enumeration of :
+            * - original: only bypass packets in the same direction as the first packet.
+            * - reply:    only bypass packets in the same direction as the replied packet.
+            * - both:     bypass packets in both directions 
+            *
+            * @version 1.0
+            */
+            %persistent string Direction {
+                on action validate call check_enum [ "original", "reply", "both" ];
+                default "original";  
+            }	
 
             /**
             * The status of this bypass config. Enumeration of:
@@ -236,6 +249,19 @@
             * @version 1.0
             */
             %persistent uint32 NumberOfPackets = 0;
+
+            /**
+            * Defines in which direction the packets should be intercepted. Enumeration of :
+            * - original: only capture packets in the same direction as the first packet.
+            * - reply:    only capture packets in the same direction as the replied packet.
+            * - both:     capture packets in both directions
+            *
+            * @version 1.0
+            */
+            %persistent string Direction {
+                on action validate call check_enum [ "original", "reply", "both" ];
+                default "original";  
+            }
 
             /**
             * The Packet handler that decides how packets should be handled. 

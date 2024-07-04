@@ -62,6 +62,7 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 
 #include <debug/sahtrace.h>
 #include <fwinterface/interface.h>
@@ -70,6 +71,34 @@
 #include "interception/intercept-utilities.h"
 
 #define ME "interception"
+
+const char* fw_direction_to_char(fw_direction_t direction) {
+    switch(direction) {
+    case ORIGINAL:
+        return "original";
+    case REPLY:
+        return "reply";
+    case BOTH:
+        return "both";
+    default:
+        return NULL;
+    }
+}
+
+fw_direction_t fw_direction_from_char(const char* direction) {
+    fw_direction_t ret = ORIGINAL;
+
+    when_str_empty(direction, exit);
+
+    if(strcmp(direction, "reply") == 0) {
+        ret = REPLY;
+    } else if(strcmp(direction, "both") == 0) {
+        ret = BOTH;
+    }
+
+exit:
+    return ret;
+}
 
 static const char* translate_rule_flag(const fw_rule_flag_t flag) {
     const char* str_flag = "unknown";
