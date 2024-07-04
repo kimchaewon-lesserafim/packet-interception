@@ -1,3 +1,9 @@
+packet-interception (0.3.0) unstable; urgency=medium
+
+  * [PacketInterception] When Flowmonitor is disabled no interception is done on HTTP, HTPS and very few on Quic
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 04 Jul 2024 08:27:34 +0000
+
 packet-interception (0.2.5) unstable; urgency=medium
 
   * [ServiceId][AMX} No more packet information

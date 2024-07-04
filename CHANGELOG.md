@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.0 - 2024-07-04(08:27:33 +0000)
+
+### New
+
+- [PacketInterception] When Flowmonitor is disabled no interception is done on HTTP, HTPS and very few on Quic
+
 ## Release v0.2.5 - 2024-04-11(07:52:14 +0000)
 
 ### Changes
