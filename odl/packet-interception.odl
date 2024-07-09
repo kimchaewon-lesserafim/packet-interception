@@ -138,7 +138,7 @@ import "${name}.so" as packet-interception;
 
 include "${definition_file}";
 
-#include "socket.odl"; // includes socket communication config
+include "socket.odl"; // includes socket communication config
 
 %define {
     entry-point packet-interception.packetinterception_main;
