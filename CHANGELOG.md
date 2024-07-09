@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.1 - 2024-07-09(13:15:10 +0000)
+
+### Other
+
+- TR-181 PacketInterception DM issues
+
 ## Release v0.3.0 - 2024-07-04(08:27:33 +0000)
 
 ### New
