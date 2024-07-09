@@ -68,7 +68,7 @@
         * @version 1.0
         */
         %persistent object Socket [] {
-            counted with SocketConfigNumberOfEntries;
+            counted with SocketNumberOfEntries;
             on action destroy call socket_config_instance_cleanup;
 
             /**

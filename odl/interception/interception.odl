@@ -138,6 +138,7 @@
         */
         %persistent object Bypass[] {
             on action destroy call ic_cond_instance_cleanup;
+            counted with BypassNumberOfEntries;
 
             /**
             * A non-volatile unique key used to reference this instance.
@@ -201,6 +202,7 @@
         */
         %persistent object Intercept[] {
             on action destroy call ic_cond_instance_cleanup;
+            counted with InterceptNumberOfEntries;
 
             /**
             * A non-volatile unique key used to reference this instance.
@@ -281,6 +283,7 @@
             */
             %persistent object CommunicationConfig [] {
                 on action destroy call ic_comm_config_instance_cleanup;
+                counted with CommunicationConfigNumberOfEntries;
 
                 /**
                 * A non-volatile unique key used to reference this instance.
