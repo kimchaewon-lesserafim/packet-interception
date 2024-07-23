@@ -80,7 +80,7 @@
 static ic_condition_t* ic_cond = NULL;
 
 void test_packethandler_dm_create(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
     amxd_trans_t trans;
     amxc_var_t params;
     amxd_object_t* object = NULL;
@@ -96,9 +96,9 @@ void test_packethandler_dm_create(UNUSED void** state) {
     amxd_trans_set_value(cstring_t, &trans, "DefaultMark", "1/1");
 
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.PacketHandler.1");
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.PacketHandler.1");
     assert_non_null(object);
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
     amxc_var_dump(&params, STDOUT_FILENO);
@@ -134,7 +134,7 @@ void test_packethandler_default_action(UNUSED void** state) {
 }
 
 void test_packethandler_dm_enable(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
     amxd_trans_t trans;
     amxc_var_t params;
     amxd_object_t* object = NULL;
@@ -143,11 +143,11 @@ void test_packethandler_dm_enable(UNUSED void** state) {
     amxc_var_init(&params);
 
     fprintf(stdout, "enable the PacketInterception.PacketHandler instance, expect status to be 'Enabled'\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.PacketHandler.1");
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.PacketHandler.1");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(bool, &trans, "Enable", true);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
     amxc_var_dump(&params, STDOUT_FILENO);
@@ -179,7 +179,7 @@ void test_packethandler_timeout(UNUSED void** state) {
 
     // Mock a new packet being intercepted and check if timer is started
     packet_handler_packet_cb(5, ic_cond);
-    handle_events();
+    amxut_bus_handle_events();
     assert_int_equal(amxp_timer_get_state(ic_cond->handler->timer), amxp_timer_running);
 
     // Check that the test intercept condition will be looked up after timeout
@@ -193,13 +193,10 @@ void test_packethandler_timeout(UNUSED void** state) {
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 0 | packetinterception_get_notoffload_mark());
     will_return(__wrap_nfqueue_judge_packet_mark, 0);
 
-    read_sigalrm();
-
-    amxp_timers_calculate();
-    amxp_timers_check();
+    amxut_timer_go_to_future_ms(1000000);
 
     // Check that the correct statistics have increased
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.PacketHandler.1.Stats");
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.PacketHandler.1.Stats");
     packets_received = amxd_object_get_value(uint32_t, object, "NrOfPacketsReceived", NULL);
     packets_timeout = amxd_object_get_value(uint32_t, object, "NrOfPacketsTimedout", NULL);
 
@@ -236,7 +233,7 @@ void test_packethandler_reply(UNUSED void** state) {
 
     // Mock a new packet being intercepted
     packet_handler_packet_cb(5, ic_cond);
-    handle_events();
+    amxut_bus_handle_events();
 
     // Check that the test intercept condition will be looked up after a mock reply is received
     expect_value(__wrap_ic_condition_find_by_qnum, qnum, 5);
@@ -264,10 +261,10 @@ void test_packethandler_reply(UNUSED void** state) {
     amxc_var_set_packet_verdict_t(verdict_var, &verdict);
     assert_int_equal(amxm_execute_function("self", "packet-interception", "comm-config-verdict", &args, &ret), 0);
 
-    handle_events();
+    amxut_bus_handle_events();
 
     // Check that the correct statistics have increased
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.PacketHandler.1.Stats");
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.PacketHandler.1.Stats");
     packets_received = amxd_object_get_value(uint32_t, object, "NrOfPacketsReceived", NULL);
     packets_handled = amxd_object_get_value(uint32_t, object, "NrOfPacketsHandled", NULL);
 
@@ -279,7 +276,7 @@ void test_packethandler_reply(UNUSED void** state) {
 }
 
 void test_packethandler_set_connmark(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
     amxd_trans_t trans;
     amxc_var_t params;
     amxd_object_t* object = NULL;
@@ -288,12 +285,12 @@ void test_packethandler_set_connmark(UNUSED void** state) {
     amxc_var_init(&params);
 
     fprintf(stdout, "Change PacketInterception.PacketHandler instance, expect status to be 'Enabled'\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.PacketHandler.1");
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.PacketHandler.1");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(cstring_t, &trans, "DefaultMark", "");
     amxd_trans_set_value(cstring_t, &trans, "DefaultConnMark", "4/4");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
     amxc_var_dump(&params, STDOUT_FILENO);
@@ -325,7 +322,7 @@ void test_packethandler_timeout_connmark(UNUSED void** state) {
 
     // Mock a new packet being intercepted and check if timer is started
     packet_handler_packet_cb(5, ic_cond);
-    handle_events();
+    amxut_bus_handle_events();
     assert_int_equal(amxp_timer_get_state(ic_cond->handler->timer), amxp_timer_running);
 
     // Check that the test intercept condition will be looked up after timeout
@@ -339,13 +336,10 @@ void test_packethandler_timeout_connmark(UNUSED void** state) {
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 4 | packetinterception_get_notoffload_mark());
     will_return(__wrap_nfqueue_judge_packet_mark, 0);
 
-    read_sigalrm();
-
-    amxp_timers_calculate();
-    amxp_timers_check();
+    amxut_timer_go_to_future_ms(1000000);
 
     // Check that the correct statistics have increased
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.PacketHandler.1.Stats");
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.PacketHandler.1.Stats");
     packets_received = amxd_object_get_value(uint32_t, object, "NrOfPacketsReceived", NULL);
     packets_timeout = amxd_object_get_value(uint32_t, object, "NrOfPacketsTimedout", NULL);
 
@@ -382,7 +376,7 @@ void test_packethandler_reply_connmark(UNUSED void** state) {
 
     // Mock a new packet being intercepted
     packet_handler_packet_cb(5, ic_cond);
-    handle_events();
+    amxut_bus_handle_events();
 
     // Check that the test intercept condition will be looked up after a mock reply is received
     expect_value(__wrap_ic_condition_find_by_qnum, qnum, 5);
@@ -410,10 +404,10 @@ void test_packethandler_reply_connmark(UNUSED void** state) {
     amxc_var_set_packet_verdict_t(verdict_var, &verdict);
     assert_int_equal(amxm_execute_function("self", "packet-interception", "comm-config-verdict", &args, &ret), 0);
 
-    handle_events();
+    amxut_bus_handle_events();
 
     // Check that the correct statistics have increased
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.PacketHandler.1.Stats");
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.PacketHandler.1.Stats");
     packets_received = amxd_object_get_value(uint32_t, object, "NrOfPacketsReceived", NULL);
     packets_handled = amxd_object_get_value(uint32_t, object, "NrOfPacketsHandled", NULL);
 
@@ -425,7 +419,7 @@ void test_packethandler_reply_connmark(UNUSED void** state) {
 }
 
 void test_packethandler_dm_delete(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
     amxd_trans_t trans;
 
     amxd_trans_init(&trans);
@@ -434,7 +428,7 @@ void test_packethandler_dm_delete(UNUSED void** state) {
     amxd_trans_select_pathf(&trans, "PacketInterception.PacketHandler.");
     amxd_trans_del_inst(&trans, 0, TEST_HANDLER);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
 
     fprintf(stdout, "cleanup\n");

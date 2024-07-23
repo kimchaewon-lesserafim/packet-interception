@@ -150,38 +150,40 @@ fw_rule_t* setup_get_rule(int index) {
     return *rules[index];
 }
 
-int test_ic_setup(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+int test_ic_setup(void** state) {
+    amxd_dm_t* dm = NULL;
 
-    mock_init();
+    mock_init(state);
 
-    assert_int_equal(_packetinterception_main(0, dm, mock_get_parser()), 0);
+    dm = amxut_bus_dm();
+
+    assert_int_equal(_packetinterception_main(0, amxut_bus_dm(), amxut_bus_parser()), 0);
     amxp_sigmngr_emit_signal(&dm->sigmngr, "app:start", NULL);
 
-    handle_events();
+    amxut_bus_handle_events();
 
-    amxo_parser_parse_string(mock_get_parser(), "include 'test_pi_interception_defaults.odl';", mock_get_root_obj());
-    handle_events();
+    amxut_dm_load_odl("test_pi_interception_defaults.odl", mock_get_root_obj());
+    amxut_bus_handle_events();
 
     setup_test_rules();
 
     return 0;
 }
 
-int test_ic_teardown(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+int test_ic_teardown(void** state) {
+    amxd_dm_t* dm = amxut_bus_dm();
 
     amxp_sigmngr_emit_signal(&dm->sigmngr, "app:stop", NULL);
 
-    handle_events();
+    amxut_bus_handle_events();
 
-    assert_int_equal(_packetinterception_main(1, dm, mock_get_parser()), 0);
+    assert_int_equal(_packetinterception_main(1, dm, amxut_bus_parser()), 0);
 
-    handle_events();
+    amxut_bus_handle_events();
 
     teardown_test_rules();
 
-    mock_cleanup();
+    mock_cleanup(state);
 
     return 0;
 }

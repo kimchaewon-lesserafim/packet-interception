@@ -285,8 +285,9 @@ static int socket_config_mod_send(UNUSED const char* function_name,
     packet.group = GET_UINT32(args, "Group");
 
     data = GET_ARG(args, "Data");
+    socket_config_send(socket, &packet, data);
 
-    res = socket_config_send(socket, &packet, data) ? 0 : -1;
+    res = 0;
 
 exit:
     return res;

@@ -70,8 +70,12 @@
 #include <amxd/amxd_object.h>
 
 #include <amxo/amxo.h>
-
 #include <amxb/amxb.h>
+
+#include <amxut/amxut_macros.h>
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_dm.h>
+#include <amxut/amxut_timer.h>
 
 #include <mock.h>
 
@@ -94,12 +98,7 @@
 amxo_parser_t* mock_get_parser(void);
 amxd_dm_t* mock_get_dm(void);
 amxd_object_t* mock_get_root_obj(void);
-void mock_init(void);
-void mock_cleanup(void);
-
-void read_sigalrm(void);
-void handle_events(void);
-
-
+void mock_init(void** state);
+void mock_cleanup(void** state);
 
 #endif

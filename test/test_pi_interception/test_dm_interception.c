@@ -79,7 +79,7 @@
 #include "test_ic_setup.h"
 
 void test_ic_condition_dm_create(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
     amxd_trans_t trans;
     amxc_var_t params;
     amxd_object_t* object = NULL;
@@ -94,9 +94,9 @@ void test_ic_condition_dm_create(UNUSED void** state) {
     amxd_trans_set_value(cstring_t, &trans, "PacketHandler", TEST_HANDLER);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
 
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Interception.1.Intercept.1");
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.Interception.1.Intercept.1");
     assert_non_null(object);
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
     amxc_var_dump(&params, STDOUT_FILENO);
@@ -109,9 +109,9 @@ void test_ic_condition_dm_create(UNUSED void** state) {
     amxd_trans_set_value(cstring_t, &trans, "PacketHandler", TEST_HANDLER);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
 
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Interception.1.Intercept.2");
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.Interception.1.Intercept.2");
     assert_non_null(object);
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
     amxc_var_dump(&params, STDOUT_FILENO);
@@ -123,9 +123,9 @@ void test_ic_condition_dm_create(UNUSED void** state) {
     amxd_trans_set_value(cstring_t, &trans, "Condition", TEST_CONDITION_3);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
 
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Interception.1.Bypass.1");
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.Interception.1.Bypass.1");
     assert_non_null(object);
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
     amxc_var_dump(&params, STDOUT_FILENO);
@@ -136,7 +136,7 @@ void test_ic_condition_dm_create(UNUSED void** state) {
 }
 
 void test_ic_condition_dm_enable(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
     amxd_trans_t trans;
     amxc_var_t params;
     amxd_object_t* object = NULL;
@@ -148,7 +148,7 @@ void test_ic_condition_dm_enable(UNUSED void** state) {
     amxd_trans_init(&trans);
     amxc_var_init(&params);
 
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Condition.1");
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.Condition.1");
     assert_non_null(object);
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
     amxc_var_dump(&params, STDOUT_FILENO);
@@ -163,12 +163,12 @@ void test_ic_condition_dm_enable(UNUSED void** state) {
     will_return(__wrap_nfqueue_get_fd, 5);
 
     fprintf(stdout, "enable the PacketInterception.Interception.1.Intercept.1 instance, expect status to be 'Enabled'\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Interception.1.Intercept.1");
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.Interception.1.Intercept.1");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(bool, &trans, "Enable", true);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     expect_fw_replace_rule(r1, 1);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
     amxc_var_dump(&params, STDOUT_FILENO);
@@ -184,24 +184,24 @@ void test_ic_condition_dm_enable(UNUSED void** state) {
     will_return(__wrap_nfqueue_get_fd, 5);
 
     fprintf(stdout, "enable the PacketInterception.Interception.1.Intercept.2 instance, expect status to be 'Enabled'\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Interception.1.Intercept.2");
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.Interception.1.Intercept.2");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(bool, &trans, "Enable", true);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     expect_fw_replace_rule(r2, 2);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
     amxc_var_dump(&params, STDOUT_FILENO);
     assert_string_equal(GET_CHAR(&params, "Status"), "Enabled");
 
     fprintf(stdout, "enable the PacketInterception.Interception.1.Bypass instance, expect status to be 'Enabled'\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Interception.1.Bypass.1");
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.Interception.1.Bypass.1");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(bool, &trans, "Enable", true);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     expect_fw_replace_rule(r3, 1);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
     amxc_var_dump(&params, STDOUT_FILENO);
@@ -212,7 +212,7 @@ void test_ic_condition_dm_enable(UNUSED void** state) {
 }
 
 void test_ic_condition_dm_delete(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
     amxd_trans_t trans;
     fw_rule_t* r1 = setup_get_rule(2);
     fw_rule_t* r2 = setup_get_rule(3);
@@ -230,7 +230,7 @@ void test_ic_condition_dm_delete(UNUSED void** state) {
     expect_any(__wrap_nfqueue_delete, *nfqueue);
     expect_value(__wrap_nfqueue_delete, close_socket, true);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
 
     fprintf(stdout, "delete instance, allocated memory should be freed\n");
     expect_fw_delete_rule(r2, 1);
@@ -242,7 +242,7 @@ void test_ic_condition_dm_delete(UNUSED void** state) {
     expect_any(__wrap_nfqueue_delete, *nfqueue);
     expect_value(__wrap_nfqueue_delete, close_socket, true);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
 
     amxd_trans_clean(&trans);
 
@@ -252,7 +252,7 @@ void test_ic_condition_dm_delete(UNUSED void** state) {
     amxd_trans_del_inst(&trans, 0, TEST_BP_CONDITION);
 
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
 
     amxd_trans_clean(&trans);
 
@@ -260,7 +260,7 @@ void test_ic_condition_dm_delete(UNUSED void** state) {
 }
 
 void test_interception_dm_create(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
     amxd_trans_t trans;
     amxc_var_t params;
     amxd_object_t* object = NULL;
@@ -275,9 +275,9 @@ void test_interception_dm_create(UNUSED void** state) {
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     expect_fw_add_chain(TEST_CHAIN_NAME, packetinterception_get_table("interception", "mangle"));
     expect_fw_add_chain(TEST_CHAIN6_NAME, packetinterception_get_table("interception", "mangle"));
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Interception.1");
+    object = amxd_dm_findf(dm, "PacketInterception.Interception.1");
     assert_non_null(object);
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
     amxc_var_dump(&params, STDOUT_FILENO);
@@ -288,7 +288,7 @@ void test_interception_dm_create(UNUSED void** state) {
 }
 
 void test_interception_dm_enable(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
     amxd_trans_t trans;
     amxc_var_t params;
     amxd_object_t* object = NULL;
@@ -299,14 +299,15 @@ void test_interception_dm_enable(UNUSED void** state) {
     amxc_var_init(&params);
 
     fprintf(stdout, "enable the PacketInterception.Interception instance, expect status to be 'Enabled'\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Interception.1");
+    object = amxd_dm_findf(dm, "PacketInterception.Interception.1");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(bool, &trans, "Enable", true);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     expect_fw_replace_rule(r1, 1);
     expect_fw_replace_rule(r2, 1);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
+    object = amxd_dm_findf(dm, "PacketInterception.Interception.1");
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
     amxc_var_dump(&params, STDOUT_FILENO);
     assert_string_equal(GET_CHAR(&params, "Status"), "Enabled");
@@ -316,7 +317,7 @@ void test_interception_dm_enable(UNUSED void** state) {
 }
 
 void test_interception_dm_delete(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
     amxd_trans_t trans;
     fw_rule_t* r1 = setup_get_rule(0);
     fw_rule_t* r2 = setup_get_rule(1);
@@ -329,7 +330,7 @@ void test_interception_dm_delete(UNUSED void** state) {
     amxd_trans_select_pathf(&trans, "PacketInterception.Interception.");
     amxd_trans_del_inst(&trans, 0, TEST_INTERCEPTION);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
 
     fprintf(stdout, "cleanup\n");

@@ -75,108 +75,75 @@
 
 #include "mock.h"
 
-static amxd_dm_t dm;
-static amxo_parser_t parser;
 static amxd_object_t* root_obj = NULL;
 
 static const char* odl_defs = "test_packetinterception.odl";
 
-amxo_parser_t* mock_get_parser(void) {
-    return &parser;
-}
-
-amxd_dm_t* mock_get_dm(void) {
-    return &dm;
+static amxd_status_t _dummy_validator(UNUSED amxd_object_t* object,
+                                      UNUSED amxd_param_t* param,
+                                      UNUSED amxd_action_t reason,
+                                      UNUSED const amxc_var_t* const args,
+                                      UNUSED amxc_var_t* const retval,
+                                      UNUSED void* priv) {
+    return amxd_status_ok;
 }
 
 amxd_object_t* mock_get_root_obj(void) {
     return root_obj;
 }
 
-void mock_init(void) {
-    assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
-    assert_int_equal(amxo_parser_init(&parser), 0);
-
-    root_obj = amxd_dm_get_root(&dm);
-    assert_non_null(root_obj);
+void mock_init(void** state) {
+    amxut_bus_setup(state);
 
     // actions
-    amxo_resolver_ftab_add(&parser, "ic_instance_cleanup", AMXO_FUNC(_ic_instance_cleanup));
-    amxo_resolver_ftab_add(&parser, "ic_cond_instance_cleanup", AMXO_FUNC(_ic_cond_instance_cleanup));
-    amxo_resolver_ftab_add(&parser, "ic_comm_config_instance_cleanup", AMXO_FUNC(_ic_comm_config_instance_cleanup));
+    amxut_resolve_function("ic_instance_cleanup", AMXO_FUNC(_ic_instance_cleanup));
+    amxut_resolve_function("ic_cond_instance_cleanup", AMXO_FUNC(_ic_cond_instance_cleanup));
+    amxut_resolve_function("ic_comm_config_instance_cleanup", AMXO_FUNC(_ic_comm_config_instance_cleanup));
 
-    amxo_resolver_ftab_add(&parser, "cond_instance_cleanup", AMXO_FUNC(_cond_instance_cleanup));
+    amxut_resolve_function("cond_instance_cleanup", AMXO_FUNC(_cond_instance_cleanup));
 
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_instance_cleanup", AMXO_FUNC(_handler_instance_cleanup)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_stats_read", AMXO_FUNC(_handler_stats_read)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_stats_list", AMXO_FUNC(_handler_stats_list)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_stats_describe", AMXO_FUNC(_handler_stats_describe)), 0);
+    amxut_resolve_function("handler_instance_cleanup", AMXO_FUNC(_handler_instance_cleanup));
+    amxut_resolve_function("handler_stats_read", AMXO_FUNC(_handler_stats_read));
+    amxut_resolve_function("handler_stats_list", AMXO_FUNC(_handler_stats_list));
+    amxut_resolve_function("handler_stats_describe", AMXO_FUNC(_handler_stats_describe));
 
     //events
-    amxo_resolver_ftab_add(&parser, "ic_start", AMXO_FUNC(_ic_start));
-    amxo_resolver_ftab_add(&parser, "ic_stop", AMXO_FUNC(_ic_stop));
-    amxo_resolver_ftab_add(&parser, "ic_added", AMXO_FUNC(_ic_added));
-    amxo_resolver_ftab_add(&parser, "ic_changed", AMXO_FUNC(_ic_changed));
-    amxo_resolver_ftab_add(&parser, "ic_cond_added", AMXO_FUNC(_ic_cond_added));
-    amxo_resolver_ftab_add(&parser, "ic_cond_changed", AMXO_FUNC(_ic_cond_changed));
-    amxo_resolver_ftab_add(&parser, "ic_comm_config_added", AMXO_FUNC(_ic_comm_config_added));
-    amxo_resolver_ftab_add(&parser, "ic_comm_config_changed", AMXO_FUNC(_ic_comm_config_changed));
+    amxut_resolve_function("ic_start", AMXO_FUNC(_ic_start));
+    amxut_resolve_function("ic_stop", AMXO_FUNC(_ic_stop));
+    amxut_resolve_function("ic_added", AMXO_FUNC(_ic_added));
+    amxut_resolve_function("ic_changed", AMXO_FUNC(_ic_changed));
+    amxut_resolve_function("ic_cond_added", AMXO_FUNC(_ic_cond_added));
+    amxut_resolve_function("ic_cond_changed", AMXO_FUNC(_ic_cond_changed));
+    amxut_resolve_function("ic_comm_config_added", AMXO_FUNC(_ic_comm_config_added));
+    amxut_resolve_function("ic_comm_config_changed", AMXO_FUNC(_ic_comm_config_changed));
 
-    amxo_resolver_ftab_add(&parser, "cond_start", AMXO_FUNC(_cond_start));
-    amxo_resolver_ftab_add(&parser, "cond_stop", AMXO_FUNC(_cond_stop));
-    amxo_resolver_ftab_add(&parser, "cond_added", AMXO_FUNC(_cond_added));
-    amxo_resolver_ftab_add(&parser, "cond_changed", AMXO_FUNC(_cond_changed));
+    amxut_resolve_function("cond_start", AMXO_FUNC(_cond_start));
+    amxut_resolve_function("cond_stop", AMXO_FUNC(_cond_stop));
+    amxut_resolve_function("cond_added", AMXO_FUNC(_cond_added));
+    amxut_resolve_function("cond_changed", AMXO_FUNC(_cond_changed));
 
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_start", AMXO_FUNC(_handler_start)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_stop", AMXO_FUNC(_handler_stop)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_added", AMXO_FUNC(_handler_added)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_changed", AMXO_FUNC(_handler_changed)), 0);
+    amxut_resolve_function("handler_start", AMXO_FUNC(_handler_start));
+    amxut_resolve_function("handler_stop", AMXO_FUNC(_handler_stop));
+    amxut_resolve_function("handler_added", AMXO_FUNC(_handler_added));
+    amxut_resolve_function("handler_changed", AMXO_FUNC(_handler_changed));
 
-    amxo_resolver_ftab_add(&parser, "packetinterception_start", AMXO_FUNC(_packetinterception_start));
-    amxo_resolver_ftab_add(&parser, "packetinterception_enabled_changed", AMXO_FUNC(_packetinterception_enabled_changed));
+    amxut_resolve_function("packetinterception_start", AMXO_FUNC(_packetinterception_start));
+    amxut_resolve_function("packetinterception_enabled_changed", AMXO_FUNC(_packetinterception_enabled_changed));
 
     //checks
-    amxo_resolver_ftab_add(&parser, "cond_check_IP", AMXO_FUNC(_cond_check_IP));
-    amxo_resolver_ftab_add(&parser, "cond_list_check_protocol", AMXO_FUNC(_cond_list_check_protocol));
-    amxo_resolver_ftab_add(&parser, "cond_list_check_port", AMXO_FUNC(_cond_list_check_port));
-    amxo_resolver_ftab_add(&parser, "cond_list_check_connstate", AMXO_FUNC(_cond_list_check_connstate));
+    amxut_resolve_function("cond_check_IP", AMXO_FUNC(_cond_check_IP));
+    amxut_resolve_function("cond_list_check_protocol", AMXO_FUNC(_cond_list_check_protocol));
+    amxut_resolve_function("cond_list_check_port", AMXO_FUNC(_cond_list_check_port));
+    amxut_resolve_function("cond_list_check_connstate", AMXO_FUNC(_cond_list_check_connstate));
+    amxut_resolve_function("is_valid_macaddr", AMXO_FUNC(_dummy_validator));
 
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "handler_check_mark", AMXO_FUNC(_handler_check_mark)), 0);
+    amxut_resolve_function("handler_check_mark", AMXO_FUNC(_handler_check_mark));
 
-    assert_int_equal(amxo_parser_parse_file(&parser, odl_defs, root_obj), 0);
-    printf("PARSER MESSAGE = %s\n", amxc_string_get(&parser.msg, 0));
+    amxut_dm_load_odl(odl_defs, root_obj);
 
-    handle_events();
+    amxut_bus_handle_events();
 }
 
-void mock_cleanup(void) {
-    amxo_resolver_import_close_all();
-    amxo_parser_clean(&parser);
-    amxd_dm_clean(&dm);
-}
-
-void read_sigalrm(void) {
-    sigset_t mask;
-    int sfd;
-    struct signalfd_siginfo fdsi;
-    ssize_t s;
-
-    sigemptyset(&mask);
-    sigaddset(&mask, SIGALRM);
-
-    sigprocmask(SIG_BLOCK, &mask, NULL);
-
-    sfd = signalfd(-1, &mask, 0);
-    s = read(sfd, &fdsi, sizeof(struct signalfd_siginfo));
-    assert_int_equal(s, sizeof(struct signalfd_siginfo));
-    if(fdsi.ssi_signo == SIGALRM) {
-        printf("Got SIGALRM\n");
-    } else {
-        printf("Read unexpected signal\n");
-    }
-}
-
-void handle_events(void) {
-    while(amxp_signal_read() == 0) {
-    }
+void mock_cleanup(void** state) {
+    amxut_bus_teardown(state);
 }

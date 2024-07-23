@@ -30,7 +30,7 @@
         object PacketHandler {
             instance add(Alias=handler-test) {
                 parameter Enable = true;
-                parameter Interval = 10;
+                parameter Timeout = 10;
             }
         }
    }

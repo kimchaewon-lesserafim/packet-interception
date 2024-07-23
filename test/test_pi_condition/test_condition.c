@@ -77,36 +77,38 @@
 #define TEST_CONDITION      "cond-test"
 
 int test_condition_setup(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = NULL;
 
-    mock_init();
+    mock_init(state);
 
-    assert_int_equal(_packetinterception_main(0, dm, mock_get_parser()), 0);
+    dm = amxut_bus_dm();
+
+    assert_int_equal(_packetinterception_main(0, amxut_bus_dm(), amxut_bus_parser()), 0);
     amxp_sigmngr_emit_signal(&dm->sigmngr, "app:start", NULL);
 
-    handle_events();
+    amxut_bus_handle_events();
 
     return 0;
 }
 
 int test_condition_teardown(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
 
     amxp_sigmngr_emit_signal(&dm->sigmngr, "app:stop", NULL);
 
-    handle_events();
+    amxut_bus_handle_events();
 
-    assert_int_equal(_packetinterception_main(1, dm, mock_get_parser()), 0);
+    assert_int_equal(_packetinterception_main(1, dm, amxut_bus_parser()), 0);
 
-    handle_events();
+    amxut_bus_handle_events();
 
-    mock_cleanup();
+    mock_cleanup(state);
 
     return 0;
 }
 
 void test_condition_dm_create(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
     amxd_trans_t trans;
     amxc_var_t params;
     amxd_object_t* object = NULL;
@@ -120,13 +122,13 @@ void test_condition_dm_create(UNUSED void** state) {
     amxd_trans_set_value(int32_t, &trans, "IPVersion", 4);
     amxd_trans_set_value(cstring_t, &trans, "ConnectionState", "NEW");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
 
     amxd_trans_select_pathf(&trans, "PacketInterception.Condition");
     amxd_trans_clean(&trans);
 
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Condition.1");
+    object = amxd_dm_findf(dm, "PacketInterception.Condition.1");
     assert_non_null(object);
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
     amxc_var_dump(&params, STDOUT_FILENO);
@@ -135,7 +137,7 @@ void test_condition_dm_create(UNUSED void** state) {
 }
 
 void test_condition_dm_delete(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
     amxd_trans_t trans;
     amxc_var_t params;
     amxd_object_t* object = NULL;
@@ -143,7 +145,7 @@ void test_condition_dm_delete(UNUSED void** state) {
     amxd_trans_init(&trans);
     amxc_var_init(&params);
 
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Condition.1");
+    object = amxd_dm_findf(dm, "PacketInterception.Condition.1");
     assert_non_null(object);
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
     amxc_var_dump(&params, STDOUT_FILENO);
@@ -154,128 +156,128 @@ void test_condition_dm_delete(UNUSED void** state) {
     amxd_trans_select_pathf(&trans, "PacketInterception.Condition");
     amxd_trans_del_inst(&trans, 0, TEST_CONDITION);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
 
     fprintf(stdout, "cleanup\n");
 }
 
 void test_condition_dm_set_ip(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
     amxd_object_t* object = NULL;
     amxd_trans_t trans;
 
     amxd_trans_init(&trans);
 
     fprintf(stdout, "Set Source IP of condition to not allowed value [Hello World], should be refused\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Condition.1");
+    object = amxd_dm_findf(dm, "PacketInterception.Condition.1");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(cstring_t, &trans, "SourceIP", "Hello World");
     assert_int_not_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
 
     fprintf(stdout, "Set Source IP of condition to allowed value [192.168.1.1], should be accepted\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Condition.1");
+    object = amxd_dm_findf(dm, "PacketInterception.Condition.1");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(cstring_t, &trans, "SourceIP", "192.168.1.1");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
 }
 
 void test_condition_dm_set_protocol(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
     amxd_object_t* object = NULL;
     amxd_trans_t trans;
 
     amxd_trans_init(&trans);
 
     fprintf(stdout, "Set Protocol of condition to not allowed string value [Hello World], should be refused\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Condition.1");
+    object = amxd_dm_findf(dm, "PacketInterception.Condition.1");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(cstring_t, &trans, "Protocol", "Hello World");
     assert_int_not_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
 
     fprintf(stdout, "Set Protocol of condition to allowed string value [UDP], should be accepted\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Condition.1");
+    object = amxd_dm_findf(dm, "PacketInterception.Condition.1");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(cstring_t, &trans, "Protocol", "UDP");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
 
     fprintf(stdout, "Set Protocol of condition to not allowed numeric value [113], should be refused\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Condition.1");
+    object = amxd_dm_findf(dm, "PacketInterception.Condition.1");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(cstring_t, &trans, "Protocol", "113");
     assert_int_not_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
 
     fprintf(stdout, "Set Protocol of condition to allowed numeric value [6], should be accepted\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Condition.1");
+    object = amxd_dm_findf(dm, "PacketInterception.Condition.1");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(cstring_t, &trans, "Protocol", "6");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
 }
 
 void test_condition_dm_set_port(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
     amxd_object_t* object = NULL;
     amxd_trans_t trans;
 
     amxd_trans_init(&trans);
 
     fprintf(stdout, "Set Destination Port of condition to not allowed string value [Hello World], should be refused\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Condition.1");
+    object = amxd_dm_findf(dm, "PacketInterception.Condition.1");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(cstring_t, &trans, "DestPort", "Hello World");
     assert_int_not_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
 
     fprintf(stdout, "Set Destination Port of condition to allowed string value [53], should be accepted\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Condition.1");
+    object = amxd_dm_findf(dm, "PacketInterception.Condition.1");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(cstring_t, &trans, "DestPort", "53");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
 }
 
 void test_condition_dm_set_connstate(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = amxut_bus_dm();
     amxd_object_t* object = NULL;
     amxd_trans_t trans;
 
     amxd_trans_init(&trans);
 
     fprintf(stdout, "Set ConnectionState of condition to not allowed string value [Hello World], should be refused\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Condition.1");
+    object = amxd_dm_findf(dm, "PacketInterception.Condition.1");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(cstring_t, &trans, "ConnectionState", "Hello World");
     assert_int_not_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
 
     fprintf(stdout, "Set ConnectionState of condition to allowed string value [NEW], should be accepted\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Condition.1");
+    object = amxd_dm_findf(dm, "PacketInterception.Condition.1");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(cstring_t, &trans, "ConnectionState", "NEW");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
 
     fprintf(stdout, "Set ConnectionState of condition to allowed string value [NEW, INVALID], should be accepted\n");
-    object = amxd_dm_findf(mock_get_dm(), "PacketInterception.Condition.1");
+    object = amxd_dm_findf(dm, "PacketInterception.Condition.1");
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_value(cstring_t, &trans, "ConnectionState", "NEW, INVALID");
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
-    handle_events();
+    amxut_bus_handle_events();
     amxd_trans_clean(&trans);
 }

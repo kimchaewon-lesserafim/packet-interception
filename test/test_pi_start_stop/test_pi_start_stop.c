@@ -71,25 +71,25 @@
 #include "mock.h"
 
 int test_pi_setup(UNUSED void** state) {
-    mock_init();
+    mock_init(state);
 
     return 0;
 }
 
 int test_pi_teardown(UNUSED void** state) {
-    mock_cleanup();
+    mock_cleanup(state);
 
     return 0;
 }
 
 void test_plugin_start(UNUSED void** state) {
-    assert_int_equal(_packetinterception_main(0, mock_get_dm(), mock_get_parser()), 0);
+    assert_int_equal(_packetinterception_main(0, amxut_bus_dm(), amxut_bus_parser()), 0);
 }
 
 void test_plugin_stop(UNUSED void** state) {
-    assert_int_equal(_packetinterception_main(1, mock_get_dm(), mock_get_parser()), 0);
+    assert_int_equal(_packetinterception_main(1, amxut_bus_dm(), amxut_bus_parser()), 0);
 }
 
 void test_entry_point_succeeds_when_unhandled_reason_is_provided(UNUSED void** state) {
-    assert_int_equal(_packetinterception_main(99, mock_get_dm(), mock_get_parser()), 0);
+    assert_int_equal(_packetinterception_main(99, amxut_bus_dm(), amxut_bus_parser()), 0);
 }

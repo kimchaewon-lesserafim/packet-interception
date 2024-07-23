@@ -42,7 +42,7 @@ CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
 			-DSAHTRACES_ENABLED -DSAHTRACES_LEVEL=500
 
 LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
-		   $(shell pkg-config --libs cmocka) -lamxc -lamxp -lamxd -lamxb -lamxo -lamxj -lamxm \
+		   $(shell pkg-config --libs cmocka) -lamxc -lamxp -lamxd -lamxb -lamxo -lamxj -lamxm -lamxut \
 		   -ldl -lpthread -lsahtrace -lfwrules -lipat -lnetlink-utils -lnetmodel -lpacket-interception
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))

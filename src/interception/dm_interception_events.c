@@ -165,6 +165,10 @@ void _ic_changed(UNUSED const char* const sig_name,
     amxc_var_take_it(status_var);
     amxc_var_take_it(nrofbypass_var);
     amxc_var_take_it(nrofintercept_var);
+    amxc_var_delete(&status_var);
+    amxc_var_delete(&nrofbypass_var);
+    amxc_var_delete(&nrofintercept_var);
+
     if(amxc_htable_is_empty(hparams)) {
         goto exit;
     }

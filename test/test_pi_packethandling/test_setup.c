@@ -101,18 +101,19 @@ int dummy_send_packet(UNUSED const char* const function_name, amxc_var_t* args, 
 
 int test_packethandling_setup(UNUSED void** state) {
     amxm_shared_object_t* so = amxm_get_so("self");
-    amxd_dm_t* dm = mock_get_dm();
+    amxd_dm_t* dm = NULL;
 
-    mock_init();
+    mock_init(state);
+    dm = amxut_bus_dm();
 
     amxm_module_register(&mod, so, TEST_MOD);
     assert_int_equal(amxm_module_add_function(mod, "send-packet", dummy_send_packet), 0);
 
-    assert_int_equal(_packetinterception_main(0, dm, mock_get_parser()), 0);
+    assert_int_equal(_packetinterception_main(0, dm, amxut_bus_parser()), 0);
 
     amxp_sigmngr_emit_signal(&dm->sigmngr, "app:start", NULL);
 
-    handle_events();
+    amxut_bus_handle_events();
 
     test_ic_condition_create();
 
@@ -122,7 +123,7 @@ int test_packethandling_setup(UNUSED void** state) {
 int test_packethandling_teardown(UNUSED void** state) {
     test_ic_condition_delete();
 
-    mock_cleanup();
+    mock_cleanup(state);
 
     return 0;
 }
