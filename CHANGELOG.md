@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.3 - 2024-08-08(09:06:49 +0000)
+
+### Changes
+
+- CLONE - [PacketInterception] Do not open listen sockets when disabled
+
 ## Release v0.3.2 - 2024-07-23(09:44:45 +0000)
 
 ### Fixes
