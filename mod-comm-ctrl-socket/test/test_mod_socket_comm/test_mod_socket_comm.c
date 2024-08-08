@@ -149,6 +149,7 @@ int test_setup(UNUSED void** state) {
     assert_int_equal(amxm_module_add_function(mod, "register-comm-config", dummy_mod_register), 0);
     assert_int_equal(amxm_module_add_function(mod, "deregister-comm-config", dummy_mod_deregister), 0);
     assert_int_equal(amxm_module_add_function(mod, "comm-config-verdict", dummy_entry_verdict), 0);
+    socket_set_global_enable(true);
 
     return 0;
 }

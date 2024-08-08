@@ -87,6 +87,7 @@ socket_config_t* socket_config_find(const char* name);
 
 bool socket_config_activate(socket_config_t* priv);
 bool socket_config_deactivate(socket_config_t* priv);
+void socket_config_activate_deactivate_all(bool activate);
 
 bool socket_config_send(socket_config_t* priv, packet_id_t* packet, amxc_var_t* data);
 

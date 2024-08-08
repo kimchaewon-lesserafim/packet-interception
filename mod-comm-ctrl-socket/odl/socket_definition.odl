@@ -132,6 +132,9 @@
 }
 
 %populate {
+    on event "dm:object-changed" call socket_global_enabled_changed
+        filter 'path matches "PacketInterception\.$" && contains("parameters.Enable")';
+
     on event "dm:object-changed" call socket_config_changed
         filter 'path matches "PacketInterception\.CommunicationConfig\.Socket\.[0-9]+\.$"';
 

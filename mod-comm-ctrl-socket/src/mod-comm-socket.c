@@ -75,6 +75,7 @@ typedef struct {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
     amxm_module_t* mod;
+    bool global_enable;
 } socket_config_app_t;
 
 static socket_config_app_t app;
@@ -89,6 +90,15 @@ amxo_parser_t* PRIVATE socket_get_parser(void) {
 
 amxm_module_t* PRIVATE socket_get_module(void) {
     return app.mod;
+}
+
+void socket_set_global_enable(bool enable) {
+    app.global_enable = enable;
+    socket_config_activate_deactivate_all(enable);
+}
+
+bool socket_get_global_enable(void) {
+    return app.global_enable;
 }
 
 const char* object_da_string(amxd_object_t* const object, const char* const name) {
@@ -135,6 +145,7 @@ static void socket_config_main_init(amxd_dm_t* dm, amxo_parser_t* parser) {
 
     app.dm = dm;
     app.parser = parser;
+    app.global_enable = amxd_object_get_value(bool, amxd_dm_findf(dm, "PacketInterception"), "Enable", NULL);
 
     amxm_module_register(&app.mod, so, ME);
 

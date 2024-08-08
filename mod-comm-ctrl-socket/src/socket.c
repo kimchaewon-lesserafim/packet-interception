@@ -342,7 +342,7 @@ bool socket_config_activate(socket_config_t* socket) {
 
     enabled = amxd_object_get_value(bool, socket->common.object, "Enable", NULL);
 
-    if(enabled) {
+    if(enabled && socket_get_global_enable()) {
         if(socket->common.status != INTERCEPTION_ENABLED) {
             uri = object_da_string(socket->common.object, "URI");
             if(!uri) {
@@ -406,6 +406,19 @@ bool socket_config_deactivate(socket_config_t* socket) {
 
 exit:
     return ret;
+}
+
+void socket_config_activate_deactivate_all(bool activate) {
+    socket_config_t* socket = NULL;
+
+    amxc_llist_for_each(it, &socket_configs) {
+        socket = amxc_llist_it_get_data(it, socket_config_t, it);
+        if(activate) {
+            socket_config_activate(socket);
+        } else {
+            socket_config_deactivate(socket);
+        }
+    }
 }
 
 socket_config_t* socket_config_find(const char* name) {

@@ -76,6 +76,10 @@ amxd_status_t _socket_config_instance_cleanup(amxd_object_t* object, amxd_param_
                                               const amxc_var_t* const args, amxc_var_t* const retval, void* priv);
 
 // Event handlers
+void _socket_global_enabled_changed(const char* const sig_name,
+                                    const amxc_var_t* const event_data,
+                                    void* const priv);
+
 void _socket_config_added(const char* const sig_name,
                           const amxc_var_t* const data,
                           void* const priv);

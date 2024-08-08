@@ -214,3 +214,10 @@ void _socket_config_changed(UNUSED const char* const sig_name,
 exit:
     return;
 }
+
+void _socket_global_enabled_changed(UNUSED const char* const sig_name,
+                                    const amxc_var_t* const event_data,
+                                    UNUSED void* const priv) {
+    bool enable = GETP_BOOL(event_data, "parameters.Enable.to");
+    socket_set_global_enable(enable);
+}
