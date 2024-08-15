@@ -1,3 +1,9 @@
+packet-interception (0.3.4) unstable; urgency=medium
+
+  * [PacketInterception] NrOfPacketsTimedout increase when...
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 15 Aug 2024 10:06:28 +0000
+
 packet-interception (0.3.3) unstable; urgency=medium
 
   * CLONE - [PacketInterception] Do not open listen sockets when disabled

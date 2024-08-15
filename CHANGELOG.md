@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.4 - 2024-08-15(10:06:28 +0000)
+
+### Other
+
+- [PacketInterception] NrOfPacketsTimedout increase when...
+
 ## Release v0.3.3 - 2024-08-08(09:06:49 +0000)
 
 ### Changes
