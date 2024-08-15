@@ -259,7 +259,7 @@ bool socket_config_send(socket_config_t* socket, packet_id_t* packet, amxc_var_t
 
     when_false(ret, exit);
 
-    imtp_connection_write_frame(socket->accepted_conn, frame);
+    when_failed_trace(imtp_connection_write_frame(socket->accepted_conn, frame), exit, ERROR, "Cannot write imtp");
 
     ret = true;
 
@@ -285,7 +285,7 @@ static int socket_config_mod_send(UNUSED const char* function_name,
     packet.group = GET_UINT32(args, "Group");
 
     data = GET_ARG(args, "Data");
-    socket_config_send(socket, &packet, data);
+    when_false(socket_config_send(socket, &packet, data), exit);
 
     res = 0;
 
