@@ -219,7 +219,7 @@ void test_packethandler_reply(UNUSED void** state) {
     // Mock a packet
     expect_any(__wrap_nfqueue_read, nfqueue);
     will_return(__wrap_nfqueue_read, 5);
-    will_return(__wrap_nfqueue_read, 4);
+    will_return(__wrap_nfqueue_read, 65536 + 4);
     will_return(__wrap_nfqueue_read, 0);
     will_return(__wrap_nfqueue_read, 0);
     will_return(__wrap_nfqueue_read, 17);
@@ -228,7 +228,7 @@ void test_packethandler_reply(UNUSED void** state) {
 
     // Check if the mock comm config will send out the packet
     expect_string(dummy_send_packet, name, "dummy_1");
-    expect_value(dummy_send_packet, id, 4);
+    expect_value(dummy_send_packet, id, 65536 + 4);
     expect_value(dummy_send_packet, group, 5);
 
     // Mock a new packet being intercepted
@@ -240,7 +240,7 @@ void test_packethandler_reply(UNUSED void** state) {
 
     // // Check that a custom verdict will be given for the packet after a mock reply is received
     expect_any(__wrap_nfqueue_judge_packet_mark, nfqueue);
-    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_id, 4);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_id, 65536 + 4);
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_verdict, NF_ACCEPT);
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_mark, 3);
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 0 | packetinterception_get_notoffload_mark());
@@ -255,7 +255,7 @@ void test_packethandler_reply(UNUSED void** state) {
 
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "Communication Config", "dummy_1");
-    amxc_var_add_key(uint32_t, &args, "ID", 4);
+    amxc_var_add_key(uint32_t, &args, "ID", 65536 + 4);
     amxc_var_add_key(uint32_t, &args, "Group", 5);
     verdict_var = amxc_var_add_new_key(&args, "Verdict");
     amxc_var_set_packet_verdict_t(verdict_var, &verdict);
@@ -274,6 +274,8 @@ void test_packethandler_reply(UNUSED void** state) {
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
 }
+
+
 
 void test_packethandler_set_connmark(UNUSED void** state) {
     amxd_dm_t* dm = amxut_bus_dm();
@@ -413,6 +415,77 @@ void test_packethandler_reply_connmark(UNUSED void** state) {
 
     assert_int_equal(packets_received, 4);
     assert_int_equal(packets_handled, 2);
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+}
+
+void test_packethandler_reply_big_packet_id(UNUSED void** state) {
+    amxd_object_t* object = NULL;
+    uint32_t packets_received = 0;
+    uint32_t packets_handled = 0;
+    amxc_var_t args;
+    amxc_var_t ret;
+    amxc_var_t* verdict_var = NULL;
+    packet_verdict_t verdict;
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+
+    // Mock a packet
+    expect_any(__wrap_nfqueue_read, nfqueue);
+    will_return(__wrap_nfqueue_read, 5);
+    will_return(__wrap_nfqueue_read, 1000000);
+    will_return(__wrap_nfqueue_read, 0);
+    will_return(__wrap_nfqueue_read, 0);
+    will_return(__wrap_nfqueue_read, 17);
+    will_return(__wrap_nfqueue_read, "Hello World");
+    will_return(__wrap_nfqueue_read, 0);
+
+    // Check if the mock comm config will send out the packet
+    expect_string(dummy_send_packet, name, "dummy_1");
+    expect_value(dummy_send_packet, id, 1000000);
+    expect_value(dummy_send_packet, group, 5);
+
+    // Mock a new packet being intercepted
+    packet_handler_packet_cb(5, ic_cond);
+    amxut_bus_handle_events();
+
+    // Check that the test intercept condition will be looked up after a mock reply is received
+    expect_value(__wrap_ic_condition_find_by_qnum, qnum, 5);
+
+    // // Check that a custom verdict will be given for the packet after a mock reply is received
+    expect_any(__wrap_nfqueue_judge_packet_mark, nfqueue);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_id, 1000000);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_verdict, NF_ACCEPT);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_mark, 3);
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 0 | packetinterception_get_notoffload_mark());
+    will_return(__wrap_nfqueue_judge_packet_mark, 0);
+
+    //Send out a reply from the mock config
+    verdict.verdict = NF_ACCEPT;
+    verdict.mark = 3;
+    verdict.mark_mask = 3;
+    verdict.connmark = 0;
+    verdict.connmark_mask = 0;
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "Communication Config", "dummy_1");
+    amxc_var_add_key(uint32_t, &args, "ID", 1000000);
+    amxc_var_add_key(uint32_t, &args, "Group", 5);
+    verdict_var = amxc_var_add_new_key(&args, "Verdict");
+    amxc_var_set_packet_verdict_t(verdict_var, &verdict);
+    assert_int_equal(amxm_execute_function("self", "packet-interception", "comm-config-verdict", &args, &ret), 0);
+
+    amxut_bus_handle_events();
+
+    // Check that the correct statistics have increased
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.PacketHandler.1.Stats");
+    packets_received = amxd_object_get_value(uint32_t, object, "NrOfPacketsReceived", NULL);
+    packets_handled = amxd_object_get_value(uint32_t, object, "NrOfPacketsHandled", NULL);
+
+    assert_int_equal(packets_received, 5);
+    assert_int_equal(packets_handled, 3);
 
     amxc_var_clean(&args);
     amxc_var_clean(&ret);

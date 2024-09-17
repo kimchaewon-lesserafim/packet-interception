@@ -128,8 +128,8 @@ static bool comm_config_send_packet(communication_config_t* config, packet_id_t*
 
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "Name", amxc_string_get(&config->name, 0));
-    amxc_var_add_key(uint16_t, &args, "ID", packet->id);
-    amxc_var_add_key(uint32_t, &args, "Group", packet->group);
+    amxc_var_add_key(uint32_t, &args, "ID", packet->id);
+    amxc_var_add_key(uint16_t, &args, "Group", packet->group);
     data_var = amxc_var_add_new_key(&args, "Data");
     amxc_var_move(data_var, data);
 

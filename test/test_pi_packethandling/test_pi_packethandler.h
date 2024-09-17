@@ -70,6 +70,7 @@ void test_packethandler_dm_delete(void** state);
 void test_packethandler_default_action(void** state);
 void test_packethandler_timeout(void** state);
 void test_packethandler_reply(void** state);
+void test_packethandler_reply_big_packet_id(void** state);
 
 void test_packethandler_set_connmark(void** state);
 void test_packethandler_timeout_connmark(void** state);
