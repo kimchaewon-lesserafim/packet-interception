@@ -1,3 +1,9 @@
+packet-interception (0.3.6) unstable; urgency=medium
+
+  * [PacketInterception] standardize the socket paths
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 26 Sep 2024 11:35:35 +0000
+
 packet-interception (0.3.5) unstable; urgency=medium
 
   * [PacketInterception] NrOfPacketsTimedout increases after a long time
