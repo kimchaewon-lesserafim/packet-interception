@@ -104,25 +104,25 @@
                 instance add(Alias=dns_socket) {
                     parameter Enable = 1;
                     parameter Parser = "";
-                    parameter URI = "/tmp/dns_intercept";
+                    parameter URI = "/var/run/packetinterception/dns.sock";
                 }
 
                 instance add(Alias=http_socket) {
                     parameter Enable = 1;
                     parameter Parser = "";
-                    parameter URI = "/tmp/http_intercept";
+                    parameter URI = "/var/run/packetinterception/http.sock";
                 }
 
                 instance add(Alias=https_socket) {
                     parameter Enable = 1;
                     parameter Parser = "";
-                    parameter URI = "/tmp/https_intercept";
+                    parameter URI = "/var/run/packetinterception/https.sock";
                 }
 
                 instance add(Alias=quic_socket) {
                     parameter Enable = 1;
                     parameter Parser = "";
-                    parameter URI = "/tmp/quic_intercept";
+                    parameter URI = "/var/run/packetinterception/quic.sock";
                 }
             }
         }
