@@ -1,3 +1,9 @@
+packet-interception (0.3.7) unstable; urgency=medium
+
+  * [PacketInterception] standardize the socket paths
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 01 Oct 2024 12:35:26 +0000
+
 packet-interception (0.3.6) unstable; urgency=medium
 
   * [PacketInterception] standardize the socket paths

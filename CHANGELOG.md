@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.7 - 2024-10-01(12:35:26 +0000)
+
+### Changes
+
+- [PacketInterception] standardize the socket paths
+
 ## Release v0.3.6 - 2024-09-26(11:35:35 +0000)
 
 ### Changes
