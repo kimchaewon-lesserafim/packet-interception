@@ -104,6 +104,7 @@ exit:
 }
 
 void socket_read_cb(UNUSED int fd, void* data) {
+    const char* uri = NULL;
     socket_config_t* socket = (socket_config_t*) data;
     imtp_frame_t* frame = NULL;
     const imtp_tlv_t* packet_tlv = NULL;
@@ -111,6 +112,7 @@ void socket_read_cb(UNUSED int fd, void* data) {
     packet_id_t packet;
     packet_verdict_t verdict;
     int ret = 0;
+    int res = -1;
 
     when_null(socket, exit);
 
@@ -120,6 +122,28 @@ void socket_read_cb(UNUSED int fd, void* data) {
         amxo_connection_remove(socket_get_parser(), imtp_connection_get_fd(socket->accepted_conn));
         imtp_connection_delete(&socket->accepted_conn);
         amxd_object_set_bool(socket->common.object, "Connected", false);
+        uri = object_da_string(socket->common.object, "URI");
+        if(!uri) {
+            SAH_TRACEZ_ERROR(ME, "Parameter URI can not be empty");
+            set_status(&socket->common, INTERCEPTION_ERROR_MISCONFIG);
+            goto exit;
+        }
+        res = imtp_connection_listen(&socket->listen_conn, uri, NULL);
+        if(res != 0) {
+            SAH_TRACEZ_ERROR(ME, "Could not create listen socket on URI [%s]", uri);
+            set_status(&socket->common, INTERCEPTION_ERROR);
+            goto exit;
+        }
+
+        res = amxo_connection_add(socket_get_parser(), imtp_connection_get_fd(socket->listen_conn),
+                                  socket_accept_cb, uri, AMXO_CUSTOM, socket);
+        if(res != 0) {
+            SAH_TRACEZ_ERROR(ME, "Could not add parser to URI [%s]", uri);
+            imtp_connection_delete(&socket->listen_conn);
+            set_status(&socket->common, INTERCEPTION_ERROR);
+            goto exit;
+        }
+
         goto exit;
     }
 
@@ -327,6 +351,8 @@ void socket_accept_cb(UNUSED int fd, void* data) {
     }
 
     amxd_object_set_bool(socket->common.object, "Connected", true);
+    amxo_connection_remove(socket_get_parser(), imtp_connection_get_fd(socket->listen_conn));
+    imtp_connection_delete(&socket->listen_conn);
 
 exit:
     return;

@@ -203,11 +203,6 @@ void test_socket_delete(UNUSED void** state) {
 
     expect_any(__wrap_imtp_connection_delete, icon);
 
-    // Expect imtp listen connection to be removed.
-    expect_any(__wrap_amxo_connection_remove, parser);
-    expect_value(__wrap_amxo_connection_remove, fd, 99);
-
-    expect_any(__wrap_imtp_connection_delete, icon);
 
     amxd_trans_select_pathf(&trans, "PacketInterception.CommunicationConfig.Socket.");
     amxd_trans_del_inst(&trans, 0, TEST_SOCKET);
@@ -271,6 +266,11 @@ void test_socket_connect(UNUSED void** state) {
     expect_value(__wrap_amxo_connection_add, uri, NULL);
     expect_value(__wrap_amxo_connection_add, type, AMXO_CUSTOM);
     expect_any(__wrap_amxo_connection_add, priv);
+
+    // Expect imtp listen connection to be removed.
+    expect_any(__wrap_amxo_connection_remove, parser);
+    expect_value(__wrap_amxo_connection_remove, fd, 99);
+    expect_any(__wrap_imtp_connection_delete, icon);
 
     // Mock a process connecting to the listen socket.
     object = amxd_dm_findf(mock_get_dm(), "PacketInterception.CommunicationConfig.Socket.1");
