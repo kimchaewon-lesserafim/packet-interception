@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.8 - 2024-10-03(09:48:24 +0000)
+
+### Other
+
+- SKIPLOG not available on non broadcom hardware
+
 ## Release v0.3.7 - 2024-10-01(12:35:26 +0000)
 
 ### Changes
