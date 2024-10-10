@@ -112,6 +112,8 @@
         tcpreset_mark = 32
     };
 
+    socket_path = "/var/run/packetinterception";
+
     sahtrace = {
         type = "auto",
         level = 200

@@ -64,6 +64,7 @@
 #include <stdio.h>
 
 #include <debug/sahtrace.h>
+#include <amxp/amxp_dir.h>
 
 #include "packet-interception.h"
 #include "netmodel/client.h"
@@ -234,6 +235,8 @@ static void packetinterception_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     comm_config_init();
 
     netmodel_initialize();
+
+    amxp_dir_make(amxc_var_constcast(cstring_t, amxo_parser_get_config(app.parser, "socket_path")), 0700);
 
     SAH_TRACEZ_INFO(ME, "started");
 }

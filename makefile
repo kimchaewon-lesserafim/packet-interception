@@ -58,7 +58,6 @@ endif
 ifeq ($(CONFIG_SAH_AMX_PACKET_INTERCEPTION_SUPPORT_SKIPLOG),y)
 	$(INSTALL) -D -p -m 0644 config/packet-interception_ipv6_bcm.firewall $(DEST)$(CONFIG_SAH_AMX_PACKET_INTERCEPTION_TR181_FIREWALL_RULEPATH)/rules6/packet-interception_bcm.firewall
 endif
-	$(INSTALL) -d -m 0755 $(D)/$(CONFIG_SAH_AMX_PACKET_INTERCEPTION_SOCKET_PATH)/packetinterception
 
 package: all
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
@@ -90,7 +89,6 @@ endif
 ifeq ($(CONFIG_SAH_AMX_PACKET_INTERCEPTION_SUPPORT_SKIPLOG),y)
 	$(INSTALL) -D -p -m 0644 config/packet-interception_ipv6_bcm.firewall $(PKGDIR)$(CONFIG_SAH_AMX_PACKET_INTERCEPTION_TR181_FIREWALL_RULEPATH)/rules6/packet-interception_bcm.firewall
 endif
-	$(INSTALL) -d -m 0755 $(D)/$(CONFIG_SAH_AMX_PACKET_INTERCEPTION_SOCKET_PATH)/packetinterception
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
 	make -C packages
