@@ -1,3 +1,9 @@
+packet-interception (0.3.10) unstable; urgency=medium
+
+  * [PacketInterception] Delete sockets when process connects to it
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 15 Oct 2024 09:59:01 +0000
+
 packet-interception (0.3.9) unstable; urgency=medium
 
   * [PacketInterception] standardize the socket paths

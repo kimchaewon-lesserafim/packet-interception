@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.10 - 2024-10-15(09:59:01 +0000)
+
+### Other
+
+- [PacketInterception] Delete sockets when process connects to it
+
 ## Release v0.3.9 - 2024-10-10(11:16:40 +0000)
 
 ### Changes
