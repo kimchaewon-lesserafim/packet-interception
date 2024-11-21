@@ -91,9 +91,7 @@ amxd_status_t _cond_check_IP(amxd_object_t* object, UNUSED amxd_param_t* param,
     }
 
     ipversion = amxd_object_get_value(int32_t, object, "IPVersion", NULL);
-    if(ipversion < 0) {
-        goto exit;
-    }
+
     ret = ipat_text_valid(ip_address);
     if(ret != 1) {
         SAH_TRACEZ_WARNING(ME, "IP Address [%s] is not valid", ip_address);
