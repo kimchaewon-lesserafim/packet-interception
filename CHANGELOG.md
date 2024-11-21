@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.11 - 2024-11-21(09:41:43 +0000)
+
+### Changes
+
+- [PacketInterception] Plugin Missing After Config Change and Reboot
+
 ## Release v0.3.10 - 2024-10-15(09:59:01 +0000)
 
 ### Other

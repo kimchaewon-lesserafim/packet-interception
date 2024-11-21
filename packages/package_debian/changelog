@@ -1,3 +1,9 @@
+packet-interception (0.3.11) unstable; urgency=medium
+
+  * [PacketInterception] Plugin Missing After Config Change and Reboot
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 21 Nov 2024 09:41:44 +0000
+
 packet-interception (0.3.10) unstable; urgency=medium
 
   * [PacketInterception] Delete sockets when process connects to it
