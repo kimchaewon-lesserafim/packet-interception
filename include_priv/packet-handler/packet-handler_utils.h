@@ -69,5 +69,6 @@
 bool packet_handler_set_verdict(packet_handler_t* handler, const char* verdict);
 bool packet_handler_set_mark(packet_handler_t* handler, const char* mark_txt, bool connmark);
 bool packet_handler_set_interval(packet_handler_t* handler, int32_t interval);
+bool packet_handler_set_min_response_time(packet_handler_t* handler, int32_t min_response_time);
 
 #endif // __PACKETHANDLER_UTILS_H__

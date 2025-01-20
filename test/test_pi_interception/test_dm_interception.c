@@ -222,7 +222,7 @@ void test_ic_condition_dm_delete(UNUSED void** state) {
 
     fprintf(stdout, "delete instance, allocated memory should be freed\n");
     expect_fw_delete_rule(r1, 1);
-    amxd_trans_select_pathf(&trans, "PacketInterception.Interception.1.Intercept.");
+    amxd_trans_select_pathf(&trans, "PacketInterception.Interception.1.Intercept");
     amxd_trans_del_inst(&trans, 0, TEST_IC_CONDITION1);
 
     expect_any(__wrap_nfqueue_get_fd, nfqueue);
@@ -232,9 +232,11 @@ void test_ic_condition_dm_delete(UNUSED void** state) {
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxut_bus_handle_events();
 
+    amxd_trans_clean(&trans);
+
     fprintf(stdout, "delete instance, allocated memory should be freed\n");
     expect_fw_delete_rule(r2, 1);
-    amxd_trans_select_pathf(&trans, "PacketInterception.Interception.1.Intercept.");
+    amxd_trans_select_pathf(&trans, "PacketInterception.Interception.1.Intercept");
     amxd_trans_del_inst(&trans, 0, TEST_IC_CONDITION2);
 
     expect_any(__wrap_nfqueue_get_fd, nfqueue);

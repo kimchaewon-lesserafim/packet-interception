@@ -92,6 +92,7 @@ static int handler_init(UNUSED amxd_object_t* templ, amxd_object_t* instance, UN
     packet_handler_set_mark(handler, object_da_string(instance, "DefaultMark"), 0);
     packet_handler_set_mark(handler, object_da_string(instance, "DefaultConnMark"), 1);
     packet_handler_set_interval(handler, amxd_object_get_value(int32_t, instance, "Timeout", NULL));
+    packet_handler_set_min_response_time(handler, amxd_object_get_value(int32_t, instance, "Timeout", NULL));
 
     packet_handler_activate(handler);
 

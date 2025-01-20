@@ -172,3 +172,15 @@ bool packet_handler_set_interval(packet_handler_t* handler, int32_t interval) {
 exit:
     return retval;
 }
+
+bool packet_handler_set_min_response_time(packet_handler_t* handler, int32_t min_response_time) {
+    bool retval = false;
+
+    when_null(handler, exit);
+
+    handler->stats.min_response_time = min_response_time;
+
+    retval = true;
+exit:
+    return retval;
+}
