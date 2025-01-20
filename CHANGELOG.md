@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.12 - 2025-01-20(15:08:06 +0000)
+
+### Other
+
+- adapt synt to prpl-foundation
+- Change the default value of PacketInterception.PacketHandler.default_handler.Stats.MinResponseTime
+
 ## Release v0.3.11 - 2024-11-21(09:41:43 +0000)
 
 ### Changes

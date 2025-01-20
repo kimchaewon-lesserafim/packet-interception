@@ -1,3 +1,10 @@
+packet-interception (0.3.12) unstable; urgency=medium
+
+  * adapt synt to prpl-foundation
+  * Change the default value of PacketInterception.PacketHandler.default_handler.Stats.MinResponseTime
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 20 Jan 2025 15:08:07 +0000
+
 packet-interception (0.3.11) unstable; urgency=medium
 
   * [PacketInterception] Plugin Missing After Config Change and Reboot
