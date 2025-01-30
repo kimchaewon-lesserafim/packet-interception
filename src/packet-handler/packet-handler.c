@@ -62,6 +62,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <errno.h>
 #include <debug/sahtrace.h>
 
 #include <linux/if_ether.h>
@@ -207,7 +208,7 @@ static bool packet_handler_judge_packet(nfqueue_t* nfqueue, const packet_info_t*
         if(info->packet_nr <= nr_of_packets) {
             connmark |= packetinterception_get_notoffload_mark();
         } else {
-            connmark &= !packetinterception_get_notoffload_mark();
+            connmark &= ~packetinterception_get_notoffload_mark();
         }
     }
 
@@ -319,6 +320,7 @@ void packet_handler_packet_cb(UNUSED int fd, void* priv) {
     packet_id_t packet_id;
     nfqueue_data_t nfqdata;
     uint64_t priority = 0;
+    int ret = -1;
 
     ic_cond = (ic_condition_t* ) priv;
     when_null(ic_cond, exit);
@@ -344,11 +346,18 @@ void packet_handler_packet_cb(UNUSED int fd, void* priv) {
         goto exit;
     }
 
-    conntrack_get_connection_info(packetinterception_get_conntrack(), &packet->conntrack_data);
+    errno = 0;
+    ret = conntrack_get_connection_info(packetinterception_get_conntrack(), &packet->conntrack_data);
 
     if((packet->conntrack_data.packets_orig == 0) && (packet->conntrack_data.packets_repl == 0)) {
-        // This is the first packet
         packet->conntrack_data.packets_orig = 1;
+        // If ENOENT is returned, it means conntrack is not monitoring the connection yet.
+        if((ret == -1) && (errno == ENOENT)) {
+            // This is the first packet
+            SAH_TRACEZ_INFO(ME, "Received first packet");
+        } else {
+            SAH_TRACEZ_ERROR(ME, "conntrack_get_connection_info failed ret %d errno %d:%s", ret, errno, strerror(errno));
+        }
     }
 
     //TODO this should sometimes be packets_orig, packets_reply or packets_orig + packets_reply
