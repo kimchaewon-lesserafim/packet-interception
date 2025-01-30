@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.13 - 2025-01-30(17:32:25 +0000)
+
+### Other
+
+- Streams are not correctly monitored
+
 ## Release v0.3.12 - 2025-01-20(15:08:06 +0000)
 
 ### Other

@@ -1,3 +1,9 @@
+packet-interception (0.3.13) unstable; urgency=medium
+
+  * Streams are not correctly monitored
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 30 Jan 2025 17:32:26 +0000
+
 packet-interception (0.3.12) unstable; urgency=medium
 
   * adapt synt to prpl-foundation
