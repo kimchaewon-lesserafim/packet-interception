@@ -205,7 +205,7 @@ static bool packet_handler_judge_packet(nfqueue_t* nfqueue, const packet_info_t*
 
     // Set the not offload mark so the next packet will be intercepted.
     if(nr_of_packets > 0) {
-        if(info->packet_nr <= nr_of_packets) {
+        if(info->packet_nr < nr_of_packets) {
             connmark |= packetinterception_get_notoffload_mark();
         } else {
             connmark &= ~packetinterception_get_notoffload_mark();

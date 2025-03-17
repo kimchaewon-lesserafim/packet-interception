@@ -190,7 +190,7 @@ void test_packethandler_timeout(UNUSED void** state) {
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_id, 3);
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_verdict, NF_DROP);
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_mark, 1);
-    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 0 | packetinterception_get_notoffload_mark());
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 0);
     will_return(__wrap_nfqueue_judge_packet_mark, 0);
 
     amxut_timer_go_to_future_ms(1000000);
@@ -243,7 +243,7 @@ void test_packethandler_reply(UNUSED void** state) {
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_id, 65536 + 4);
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_verdict, NF_ACCEPT);
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_mark, 3);
-    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 0 | packetinterception_get_notoffload_mark());
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 0);
     will_return(__wrap_nfqueue_judge_packet_mark, 0);
 
     //Send out a reply from the mock config
@@ -335,7 +335,7 @@ void test_packethandler_timeout_connmark(UNUSED void** state) {
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_id, 3);
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_verdict, NF_DROP);
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_mark, 0);
-    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 4 | packetinterception_get_notoffload_mark());
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 4);
     will_return(__wrap_nfqueue_judge_packet_mark, 0);
 
     amxut_timer_go_to_future_ms(1000000);
@@ -388,7 +388,7 @@ void test_packethandler_reply_connmark(UNUSED void** state) {
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_id, 4);
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_verdict, NF_ACCEPT);
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_mark, 0);
-    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 0 | packetinterception_get_notoffload_mark());
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 0);
     will_return(__wrap_nfqueue_judge_packet_mark, 0);
 
     //Send out a reply from the mock config
@@ -459,7 +459,7 @@ void test_packethandler_reply_big_packet_id(UNUSED void** state) {
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_id, 1000000);
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_verdict, NF_ACCEPT);
     expect_value(__wrap_nfqueue_judge_packet_mark, pkt_mark, 3);
-    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 0 | packetinterception_get_notoffload_mark());
+    expect_value(__wrap_nfqueue_judge_packet_mark, pkt_connmark, 0);
     will_return(__wrap_nfqueue_judge_packet_mark, 0);
 
     //Send out a reply from the mock config
