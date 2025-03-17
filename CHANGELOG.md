@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.14 - 2025-03-17(12:55:43 +0000)
+
+### Other
+
+- [Packet-Interception][FUT] Performance issue on speedtest
+
 ## Release v0.3.13 - 2025-01-30(17:32:25 +0000)
 
 ### Other
