@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.15 - 2025-04-04(09:34:48 +0000)
+
+### Other
+
+- [PacketInterception] when Service ID is disabled we get this error'Could not send packet'
+
 ## Release v0.3.14 - 2025-03-17(12:55:43 +0000)
 
 ### Other
