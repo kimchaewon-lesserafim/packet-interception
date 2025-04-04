@@ -266,9 +266,13 @@ void _socket_config_changed(UNUSED const char* const sig_name,
     amxd_dm_t* dm = socket_get_dm();
     amxd_object_t* objSocketConfig = amxd_dm_signal_get_object(dm, event_data);
     socket_config_t* socket = NULL;
-    amxc_var_t* params = GET_ARG(event_data, "parameters");
+    amxc_var_t data;
+    amxc_var_init(&data);
+    amxc_var_copy(&data, event_data);
+    amxc_var_t* params = GET_ARG(&data, "parameters");
     amxc_var_t* status_var = GET_ARG(params, "Status");
     amxc_var_t* conn_var = GET_ARG(params, "Connected");
+    amxc_var_t* parser_var = GET_ARG(params, "Parser");
     const amxc_htable_t* hparams = amxc_var_constcast(amxc_htable_t, params);
     const char* param = NULL;
 
@@ -277,8 +281,7 @@ void _socket_config_changed(UNUSED const char* const sig_name,
     }
 
     // Status update should not trigger deactivation of socket config
-    amxc_var_take_it(status_var);
-    amxc_var_take_it(conn_var);
+    amxc_var_delete(&status_var);
     amxc_var_delete(&conn_var);
 
     SAH_TRACEZ_INFO(ME, "Received event: [%s]", sig_name);
@@ -309,7 +312,7 @@ void _socket_config_changed(UNUSED const char* const sig_name,
     }
 
     // Parser update should not trigger deactivation of socket config
-    amxc_var_take_it(GET_ARG(params, "Parser"));
+    amxc_var_delete(&parser_var);
     if(amxc_htable_is_empty(hparams)) {
         goto exit;
     }
@@ -318,6 +321,7 @@ void _socket_config_changed(UNUSED const char* const sig_name,
     socket_config_activate(socket);
 
 exit:
+    amxc_var_clean(&data);
     return;
 }
 

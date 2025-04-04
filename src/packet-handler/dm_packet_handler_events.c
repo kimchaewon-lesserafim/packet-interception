@@ -135,7 +135,10 @@ void _handler_changed(UNUSED const char* const sig_name,
     amxd_dm_t* dm = packetinterception_get_dm();
     amxd_object_t* objHandler = amxd_dm_signal_get_object(dm, event_data);
     packet_handler_t* handler = NULL;
-    amxc_var_t* params = GET_ARG(event_data, "parameters");
+    amxc_var_t data;
+    amxc_var_init(&data);
+    amxc_var_copy(&data, event_data);
+    amxc_var_t* params = GET_ARG(&data, "parameters");
     amxc_var_t* status_var = GET_ARG(params, "Status");
     const amxc_htable_t* hparams = amxc_var_constcast(amxc_htable_t, params);
     const amxc_var_t* param_var = NULL;
@@ -143,7 +146,7 @@ void _handler_changed(UNUSED const char* const sig_name,
     int interval = 0;
 
     // Status update should not trigger interception_config_implement_changes
-    amxc_var_take_it(status_var);
+    amxc_var_delete(&status_var);
     if(amxc_htable_is_empty(hparams)) {
         goto exit;
     }
@@ -179,6 +182,7 @@ void _handler_changed(UNUSED const char* const sig_name,
     packet_handler_activate(handler);
 
 exit:
+    amxc_var_clean(&data);
     return;
 }
 
