@@ -138,5 +138,7 @@ void read_sigalrm(void) {
 
 void handle_events(void) {
     while(amxp_signal_read() == 0) {
+        printf(".");
     }
+    printf("\n");
 }

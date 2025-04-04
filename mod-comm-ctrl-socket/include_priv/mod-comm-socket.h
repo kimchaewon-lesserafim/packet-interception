@@ -95,6 +95,7 @@ int _socket_config_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 
 void socket_set_global_enable(bool enable);
 bool socket_get_global_enable(void);
+bool socket_dm_set_boolvalue(amxd_dm_t* dm, amxd_object_t* obj, const char* name, bool value);
 amxd_dm_t* PRIVATE socket_get_dm(void);
 amxo_parser_t* PRIVATE socket_get_parser(void);
 amxm_module_t* PRIVATE socket_get_module(void);

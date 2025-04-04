@@ -121,6 +121,105 @@ exit:
     return retval;
 }
 
+static void update_dns_interception(amxc_var_t* params, amxb_bus_ctx_t* ctx) {
+    when_null(ctx, exit);
+    amxd_object_t* obj = NULL;
+    obj = amxd_dm_findf(ctx->dm, "PacketInterception.Interception.Forward.Intercept.DNS");
+    if(obj) {
+        socket_dm_set_boolvalue(ctx->dm, obj, "Enable", GETP_BOOL(params, "Connected.to"));
+    }
+
+    obj = amxd_dm_findf(ctx->dm, "PacketInterception.Interception.Input.Intercept.DNS");
+    if(obj) {
+        socket_dm_set_boolvalue(ctx->dm, obj, "Enable", GETP_BOOL(params, "Connected.to"));
+    }
+exit:
+    return;
+}
+
+static void update_http_interception(amxc_var_t* params, amxb_bus_ctx_t* ctx) {
+    when_null(ctx, exit);
+    amxd_object_t* obj = NULL;
+    obj = amxd_dm_findf(ctx->dm, "PacketInterception.Interception.Forward.Intercept.HTTP");
+    if(obj) {
+        socket_dm_set_boolvalue(ctx->dm, obj, "Enable", GETP_BOOL(params, "Connected.to"));
+    }
+
+    obj = amxd_dm_findf(ctx->dm, "PacketInterception.Interception.Input.Intercept.HTTP");
+    if(obj) {
+        socket_dm_set_boolvalue(ctx->dm, obj, "Enable", GETP_BOOL(params, "Connected.to"));
+    }
+
+    obj = amxd_dm_findf(ctx->dm, "PacketInterception.Interception.Output.Intercept.HTTP");
+    if(obj) {
+        socket_dm_set_boolvalue(ctx->dm, obj, "Enable", GETP_BOOL(params, "Connected.to"));
+    }
+exit:
+    return;
+}
+
+static void update_https_interception(amxc_var_t* params, amxb_bus_ctx_t* ctx) {
+    when_null(ctx, exit);
+    amxd_object_t* obj = NULL;
+    obj = amxd_dm_findf(ctx->dm, "PacketInterception.Interception.Forward.Intercept.HTTPS");
+    if(obj) {
+        socket_dm_set_boolvalue(ctx->dm, obj, "Enable", GETP_BOOL(params, "Connected.to"));
+    }
+exit:
+    return;
+}
+
+static void update_quic_interception(amxc_var_t* params, amxb_bus_ctx_t* ctx) {
+    when_null(ctx, exit);
+    amxd_object_t* obj = NULL;
+    obj = amxd_dm_findf(ctx->dm, "PacketInterception.Interception.Forward.Intercept.QUIC");
+    if(obj) {
+        socket_dm_set_boolvalue(ctx->dm, obj, "Enable", GETP_BOOL(params, "Connected.to"));
+    }
+exit:
+    return;
+}
+
+static void update_flowmonitor_interception(amxc_var_t* params, amxb_bus_ctx_t* ctx) {
+    when_null(ctx, exit);
+    amxd_object_t* obj = NULL;
+    obj = amxd_dm_findf(ctx->dm, "PacketInterception.Interception.Flowmonitor.Intercept.Flowmonitor");
+    if(obj) {
+        socket_dm_set_boolvalue(ctx->dm, obj, "Enable", GETP_BOOL(params, "Connected.to"));
+    }
+exit:
+    return;
+}
+
+static void update_interception(amxd_object_t* obj, amxc_var_t* params) {
+    when_null(obj, exit);
+    amxb_bus_ctx_t* ctx = amxb_be_who_has("PacketInterception");
+    when_null(ctx, exit);
+    switch(obj->index) {
+    case 1:
+        update_dns_interception(params, ctx);
+        break;
+    case 2:
+        update_http_interception(params, ctx);
+        break;
+    case 3:
+        update_https_interception(params, ctx);
+        break;
+    case 4:
+        update_quic_interception(params, ctx);
+        break;
+    case 5:
+        update_flowmonitor_interception(params, ctx);
+        break;
+    default:
+        SAH_TRACEZ_ERROR(ME, "Invalid index");
+        goto exit;
+        break;
+    }
+exit:
+    return;
+}
+
 int socket_config_dm_cleanup(UNUSED amxd_object_t* templ, amxd_object_t* instance, UNUSED void* priv) {
     socket_config_t* socket = NULL;
     amxc_var_t args;
@@ -169,11 +268,18 @@ void _socket_config_changed(UNUSED const char* const sig_name,
     socket_config_t* socket = NULL;
     amxc_var_t* params = GET_ARG(event_data, "parameters");
     amxc_var_t* status_var = GET_ARG(params, "Status");
+    amxc_var_t* conn_var = GET_ARG(params, "Connected");
     const amxc_htable_t* hparams = amxc_var_constcast(amxc_htable_t, params);
     const char* param = NULL;
 
+    if(conn_var != NULL) {
+        update_interception(objSocketConfig, params);
+    }
+
     // Status update should not trigger deactivation of socket config
     amxc_var_take_it(status_var);
+    amxc_var_take_it(conn_var);
+    amxc_var_delete(&conn_var);
 
     SAH_TRACEZ_INFO(ME, "Received event: [%s]", sig_name);
 
@@ -213,6 +319,28 @@ void _socket_config_changed(UNUSED const char* const sig_name,
 
 exit:
     return;
+}
+
+
+bool socket_dm_set_boolvalue(amxd_dm_t* dm, amxd_object_t* obj, const char* name, bool value) {
+    bool ret = false;
+    amxd_trans_t trans;
+    amxd_status_t trans_ret;
+
+    when_failed(trans_ret = amxd_trans_init(&trans), end);
+    when_failed(trans_ret = amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true), cleanup);
+    when_failed(trans_ret = amxd_trans_select_object(&trans, obj), cleanup);
+    when_failed(trans_ret = amxd_trans_set_value(bool, &trans, name, value), cleanup);
+
+    when_failed(trans_ret = amxd_trans_apply(&trans, dm), cleanup);
+
+    ret = true;
+
+cleanup:
+    amxd_trans_clean(&trans);
+
+end:
+    return ret;
 }
 
 void _socket_global_enabled_changed(UNUSED const char* const sig_name,

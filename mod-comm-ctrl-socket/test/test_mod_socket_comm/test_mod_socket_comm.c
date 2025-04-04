@@ -276,6 +276,7 @@ void test_socket_connect(UNUSED void** state) {
     object = amxd_dm_findf(mock_get_dm(), "PacketInterception.CommunicationConfig.Socket.1");
     assert_non_null(object);
     socket_accept_cb(99, object->priv);
+    handle_events();
 
     // Assert that datamodel parameter connected is set.
     assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
@@ -283,6 +284,7 @@ void test_socket_connect(UNUSED void** state) {
 
     // Check that a second connect will not trigger anything.
     socket_accept_cb(99, object->priv);
+    handle_events();
 
     amxc_var_clean(&params);
 }

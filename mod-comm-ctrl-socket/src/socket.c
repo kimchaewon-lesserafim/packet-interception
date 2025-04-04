@@ -66,6 +66,7 @@
 #include <debug/sahtrace_macros.h>
 
 #include "socket.h"
+#include "mod-comm-socket.h"
 
 #include <imtp/imtp_frame.h>
 
@@ -121,7 +122,7 @@ void socket_read_cb(UNUSED int fd, void* data) {
         SAH_TRACEZ_ERROR(ME, "Could not read data, closing socket");
         amxo_connection_remove(socket_get_parser(), imtp_connection_get_fd(socket->accepted_conn));
         imtp_connection_delete(&socket->accepted_conn);
-        amxd_object_set_bool(socket->common.object, "Connected", false);
+        socket_dm_set_boolvalue(socket_get_dm(), socket->common.object, "Connected", false);
         uri = object_da_string(socket->common.object, "URI");
         if(!uri) {
             SAH_TRACEZ_ERROR(ME, "Parameter URI can not be empty");
@@ -350,7 +351,7 @@ void socket_accept_cb(UNUSED int fd, void* data) {
         goto exit;
     }
 
-    amxd_object_set_bool(socket->common.object, "Connected", true);
+    socket_dm_set_boolvalue(socket_get_dm(), socket->common.object, "Connected", true);
     amxo_connection_remove(socket_get_parser(), imtp_connection_get_fd(socket->listen_conn));
     imtp_connection_delete(&socket->listen_conn);
 
@@ -422,7 +423,7 @@ bool socket_config_deactivate(socket_config_t* socket) {
             amxo_connection_remove(socket_get_parser(), imtp_connection_get_fd(socket->listen_conn));
             imtp_connection_delete(&socket->listen_conn);
         }
-        amxd_object_set_bool(socket->common.object, "Connected", false);
+        socket_dm_set_boolvalue(socket_get_dm(), socket->common.object, "Connected", false);
         set_status(&socket->common, INTERCEPTION_DISABLED);
     } else {
         SAH_TRACEZ_INFO(ME, "Socket [%s] already inactive, continue", OBJECT_NAME(socket->common.object));

@@ -6,7 +6,7 @@ COVERREPORT = report
 MOT_DIR = modules_under_test
 
 run: $(OBJDIR)/ $(MOT_DIR)/
-	rm $(OBJDIR)/mock.*
+	rm -f $(OBJDIR)/mock.*
 	@for dir in $(SUBDIRS); do make -C $$dir $@  || exit -1; done
 	@rm -rf $(OBJDIR)/test_*
 	@rm -rf $(MOT_DIR)
