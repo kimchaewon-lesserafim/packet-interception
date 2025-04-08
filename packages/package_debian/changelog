@@ -1,3 +1,9 @@
+packet-interception (0.3.16) unstable; urgency=medium
+
+  * Potential memory leak on Packet interceptor
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 08 Apr 2025 15:39:37 +0000
+
 packet-interception (0.3.15) unstable; urgency=medium
 
   * [PacketInterception] when Service ID is disabled we get this error'Could not send packet'

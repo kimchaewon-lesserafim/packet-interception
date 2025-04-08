@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.16 - 2025-04-08(15:39:36 +0000)
+
+### Other
+
+- Potential memory leak on Packet interceptor
+
 ## Release v0.3.15 - 2025-04-04(09:34:48 +0000)
 
 ### Other
