@@ -71,4 +71,7 @@ void test_interception_dm_create(void** state);
 void test_interception_dm_enable(void** state);
 void test_interception_dm_delete(void** state);
 
+void test_ic_comm_config_dm_create(void** state);
+void test_ic_comm_config_dm_delete(void** state);
+
 #endif // __TEST_DM_INTERCEPTION_H__

@@ -1,7 +1,0 @@
-import "mod-comm-ctrl-socket.so" as mod_comm_ctrl-socket;
-
-include "socket_definition.odl";
-
-%define {
-    entry-point mod_comm_ctrl-socket.socket_config_main;
-}

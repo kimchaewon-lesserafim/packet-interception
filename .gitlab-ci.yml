@@ -1,10 +1,10 @@
 variables:
   BUILD_TARGET: packet-interception
-  PC_PACKAGE_DEPS: libamxc libamxp libamxd libamxb libamxo libamxm libamxp libamxj sah-lib-sahtrace-dev mod-dmext libfwrules libfwinterface sah-lib-ipat-dev libimtp libnetmodel libnetlink-utils libpacket-interception libnetfilter-conntrack-dev
+  PC_PACKAGE_DEPS: libamxc libamxp libamxd libamxb libamxo libamxm libamxp libamxj sah-lib-sahtrace-dev mod-dmext libfwrules libfwinterface sah-lib-ipat-dev libimtp libnetmodel libnetlink-utils libpacket-interception
   COMPONENT_EXTRA_TEST_TOOLS: "libamxut mod-amxb-dummy"
   PC_RUN_TEST: "on"
   PC_DOC_CHECK: "off"
-  PC_BUILD_DEBIAN_PACKAGE: "off" # since libnetlink-utils is not generating debian packages anymore.
+  PC_BUILD_DEBIAN_PACKAGE: "on" # since libnetlink-utils is not generating debian packages anymore.
 
 include:
   - remote: 'https://gitlab.com/soft.at.home/ci/gitlab-ci/raw/main/ambiorix-default-pipeline.yml'

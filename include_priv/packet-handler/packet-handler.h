@@ -90,7 +90,7 @@ typedef struct {
 } packet_handler_t;
 
 bool packet_handler_verdict_cb(packet_handler_t* handler, nfqueue_t* nfqueue, const packet_id_t* packet, const packet_verdict_t* verdict, uint32_t nr_of_packets);
-void packet_handler_packet_cb(int fd, void* priv);
+void packet_handler_packet_cb(UNUSED nfqueue_t* nfqueue, nfqueue_data_t* nfqdata, void* priv);
 
 bool packet_handler_activate(packet_handler_t* handler);
 bool packet_handler_deactivate(packet_handler_t* handler);

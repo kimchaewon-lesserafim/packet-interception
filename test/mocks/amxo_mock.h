@@ -59,48 +59,27 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#ifndef __MOD_COMM_SOCKET_H__
-#define __MOD_COMM_SOCKET_H__
+
+#ifndef __TEST_AMXB_MOCK_H__
+#define __TEST_AMXB_MOCK_H__
 
 #include <amxc/amxc.h>
-#include <amxc/amxc_macros.h>
 #include <amxp/amxp.h>
+
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_object.h>
-#include <amxd/amxd_object_event.h>
-#include <amxd/amxd_transaction.h>
-#include <amxd/amxd_action.h>
-#include <amxb/amxb.h>
+
 #include <amxo/amxo.h>
-#include <amxm/amxm.h>
 
-#define OBJECT_NAME(OBJECT) amxd_object_get_name(OBJECT, AMXD_OBJECT_NAMED)
-#define STRING_EMPTY(TEXT) ((TEXT == NULL) || (*TEXT == 0))
+int __wrap_amxo_connection_add(amxo_parser_t* parser,
+                               int fd,
+                               amxo_fd_cb_t reader,
+                               const char* uri,
+                               amxo_con_type_t type,
+                               void* priv);
 
-#define CORE "packet-interception"
+int __wrap_amxo_connection_remove(amxo_parser_t* parser,
+                                  int fd);
 
-typedef enum {
-    INTERCEPTION_DISABLED = 0,
-    INTERCEPTION_ENABLED,
-    INTERCEPTION_ERROR_MISCONFIG,
-    INTERCEPTION_ERROR
-} status_t;
+#endif
 
-typedef struct {
-    status_t status;
-    amxd_object_t* object;
-} common_t;
-
-int _socket_config_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
-
-void socket_set_global_enable(bool enable);
-bool socket_get_global_enable(void);
-bool socket_dm_set_boolvalue(amxd_dm_t* dm, amxd_object_t* obj, const char* name, bool value);
-amxd_dm_t* PRIVATE socket_get_dm(void);
-amxo_parser_t* PRIVATE socket_get_parser(void);
-amxm_module_t* PRIVATE socket_get_module(void);
-
-void set_status(common_t* c, status_t status);
-const char* object_da_string(amxd_object_t* const object, const char* name);
-
-#endif // __MOD_COMM_SOCKET_H__

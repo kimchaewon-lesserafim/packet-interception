@@ -97,36 +97,6 @@
             }
         }
 
-        object CommunicationConfig {
-            parameter SupportedParsers = "";
-            
-            object Socket {
-                instance add(Alias=dns_socket) {
-                    parameter Enable = 1;
-                    parameter Parser = "";
-                    parameter URI = "${socket_path}/dns.sock";
-                }
-
-                instance add(Alias=http_socket) {
-                    parameter Enable = 1;
-                    parameter Parser = "";
-                    parameter URI = "${socket_path}/http.sock";
-                }
-
-                instance add(Alias=https_socket) {
-                    parameter Enable = 1;
-                    parameter Parser = "";
-                    parameter URI = "${socket_path}/https.sock";
-                }
-
-                instance add(Alias=quic_socket) {
-                    parameter Enable = 1;
-                    parameter Parser = "";
-                    parameter URI = "${socket_path}/quic.sock";
-                }
-            }
-        }
-
         object Interception {
             instance add(Alias=Forward) {
                 parameter Enable = 1;
@@ -138,12 +108,6 @@
                         parameter Condition = DNS;
                         parameter NumberOfPackets = 1;
                         parameter PacketHandler = default_handler;
-
-                        object CommunicationConfig {
-                            instance add(Alias=dns_socket) {
-                                parameter CommunicationConfig=dns_socket;
-                            }
-                        }
                     }
 
                     instance add(Alias=HTTP) {
@@ -152,12 +116,6 @@
                         parameter NumberOfPackets = 4;
                         parameter PacketHandler = default_handler;
                         parameter Direction = both;
-
-                        object CommunicationConfig {
-                            instance add(Alias=http_socket) {
-                                parameter CommunicationConfig=http_socket;
-                            }
-                        }
                     }
 
                     instance add(Alias=HTTPS) {
@@ -166,12 +124,6 @@
                         parameter NumberOfPackets = 6;
                         parameter PacketHandler = default_handler;
                         parameter Direction = both;
-
-                        object CommunicationConfig {
-                            instance add(Alias=https_socket) {
-                                parameter CommunicationConfig=https_socket;
-                            }
-                        }
                     }
 
                     instance add(Alias=QUIC) {
@@ -179,12 +131,6 @@
                         parameter Condition = QUIC;
                         parameter NumberOfPackets = 1;
                         parameter PacketHandler = default_handler;
-
-                        object CommunicationConfig {
-                            instance add(Alias=quic_socket) {
-                                parameter CommunicationConfig=quic_socket;
-                            }
-                        }
                     }
                 }
             }
@@ -206,12 +152,6 @@
                         parameter Condition = DNS;
                         parameter NumberOfPackets = 1;
                         parameter PacketHandler = default_handler;
-
-                        object CommunicationConfig {
-                            instance add(Alias=dns_socket) {
-                                parameter CommunicationConfig=dns_socket;
-                            }
-                        }
                     }
 
                     instance add(Alias=HTTP) {
@@ -219,12 +159,6 @@
                         parameter Condition = HTTP;
                         parameter NumberOfPackets = 3;
                         parameter PacketHandler = default_handler;
-
-                        object CommunicationConfig {
-                            instance add(Alias=http_socket) {
-                                parameter CommunicationConfig=http_socket;
-                            }
-                        }
                     }
                 }
             }
@@ -248,12 +182,6 @@
                         parameter NumberOfPackets = 1;
                         parameter PacketHandler = default_handler;
                         parameter Direction = reply;
-
-                        object CommunicationConfig {
-                            instance add(Alias=http_socket) {
-                                parameter CommunicationConfig=http_socket;
-                            }
-                        }
                     }
                 }
             }

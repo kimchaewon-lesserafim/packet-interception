@@ -146,8 +146,7 @@ void _handler_changed(UNUSED const char* const sig_name,
     int interval = 0;
 
     // Status update should not trigger interception_config_implement_changes
-    amxc_var_delete(&status_var);
-    if(amxc_htable_is_empty(hparams)) {
+    if((status_var != NULL) && (amxc_htable_size(hparams) == 1)) {
         goto exit;
     }
 

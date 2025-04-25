@@ -116,7 +116,6 @@ void set_status(common_t* c, status_t status);
 const char* packetinterception_get_table(const char* search_path, const char* default_table);
 const char* packetinterception_get_chain(const char* search_path, const char* default_chain);
 
-const char* packetinterception_get_parser_module_dir(const char* default_dir);
 const char* packetinterception_get_comm_config_module_dir(const char* default_dir);
 const char* packetinterception_get_comm_config_mib_dir(const char* default_dir);
 

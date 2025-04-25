@@ -63,7 +63,11 @@
 #ifndef __TEST_PI_COMM_CONFIG_H__
 #define __TEST_PI_COMM_CONFIG_H__
 
-void test_comm_config_create(void** state);
-void test_comm_config_delete(void** state);
+void test_comm_config_dm_create(void** state);
+void test_comm_config_dm_delete(void** state);
+void test_comm_config_dm_enable(void** state);
+void test_comm_config_connect(void** state);
+
+void* comm_config_get_priv(void);
 
 #endif // __TEST_PI_COMM_CONFIG_H__

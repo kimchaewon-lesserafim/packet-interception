@@ -60,25 +60,51 @@
 **
 ****************************************************************************/
 
-#ifndef __TEST_AMXB_MOCK_H__
-#define __TEST_AMXB_MOCK_H__
+#include <stdlib.h>
+#include <string.h>
 
-#include <amxc/amxc.h>
-#include <amxp/amxp.h>
+#include <debug/sahtrace.h>
 
-#include <amxd/amxd_dm.h>
-#include <amxd/amxd_object.h>
+#include "comm-config/dm_socket-config.h"
 
-#include <amxo/amxo.h>
+#define ME "socket"
 
-int __wrap_amxo_connection_add(amxo_parser_t* parser,
-                               int fd,
-                               amxo_fd_cb_t reader,
-                               const char* uri,
-                               amxo_con_type_t type,
-                               void* priv);
+amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
+                                    amxd_param_t* param,
+                                    amxd_action_t reason,
+                                    const amxc_var_t* const args,
+                                    amxc_var_t* const retval,
+                                    void* priv) {
+    amxd_status_t status = amxd_status_unknown_error;
 
-int __wrap_amxo_connection_remove(amxo_parser_t* parser,
-                                  int fd);
+    status = amxd_action_param_check_is_in(object, param, reason,
+                                           args, retval, priv);
 
-#endif
+    if(status != amxd_status_ok) {
+        char* input = amxc_var_dyncast(cstring_t, args);
+        if(STRING_EMPTY(input)) {
+            status = amxd_status_ok;
+        }
+        free(input);
+    }
+
+    return status;
+}
+
+amxd_status_t _socket_config_instance_cleanup(amxd_object_t* object, UNUSED amxd_param_t* param, amxd_action_t reason,
+                                              UNUSED const amxc_var_t* const args, UNUSED amxc_var_t* const retval,
+                                              UNUSED void* priv) {
+
+    amxd_status_t status = amxd_status_unknown_error;
+
+    when_null(object, exit);
+    when_true_status(reason != action_object_destroy,
+                     exit,
+                     status = amxd_status_function_not_implemented);
+
+    socket_config_dm_cleanup(NULL, object, NULL);
+
+    status = amxd_status_ok;
+exit:
+    return status;
+}

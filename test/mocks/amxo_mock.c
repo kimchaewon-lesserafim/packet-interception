@@ -60,84 +60,41 @@
 **
 ****************************************************************************/
 
-%define {
-    select PacketInterception.CommunicationConfig {
-        /**
-        * UNIX domain socket communication configs
-        *
-        * @version 1.0
-        */
-        %persistent object Socket [] {
-            counted with SocketNumberOfEntries;
-            on action destroy call socket_config_instance_cleanup;
+#include <stdlib.h>
+#include <stdio.h>
+#include <setjmp.h>
+#include <stdarg.h>
+#include <cmocka.h>
+#include <string.h>
 
-            /**
-            * A non-volatile unique key used to reference this instance.
-            *
-            * @version 1.0
-            */
-            %persistent %unique %key string Alias {
-                on action validate call check_maximum_length 64;
-            }
+#include "mock.h"
+#include "amxo_mock.h"
 
-            /**
-            * Bool to enable/disable the Socket CommunicationConfig.
-            *
-            * @version 1.0
-            */
-            %persistent bool Enable {
-                default false;
-            }
+int __wrap_amxo_connection_add(amxo_parser_t* parser,
+                               int fd,
+                               UNUSED amxo_fd_cb_t reader,
+                               const char* uri,
+                               amxo_con_type_t type,
+                               void* priv) {
+    check_expected(parser);
+    check_expected(fd);
+    check_expected(uri);
+    check_expected(type);
+    check_expected(priv);
 
-            /**
-            * The status of this socket communication config. Enumeration of:
-            *  - Disabled
-            *  - Enabled
-            *  - Error 
-            *
-            * @version 1.0
-            */
-            %read-only string Status {
-                on action validate call check_enum 
-                    [ "Disabled", "Enabled", "Error"];
-                default "Disabled";
-            }
+    assert_non_null(parser);
+    assert_non_null(priv);
 
-            /**
-            * Parser used to parse packets before sending.
-            * Allowed values are in PacketInterception.CommunicationConfig.SupportedParsers or empty for raw packet data.
-            *
-            * @version 1.0
-            */
-            %persistent string Parser {
-                on action validate call check_is_empty_or_in "PacketInterception.CommunicationConfig.SupportedParsers";
-                default "";
-            }
-
-            /**
-            * URI where the socket is located
-            *
-            * @version 1.0
-            */
-            %persistent string URI;
-
-            /**
-            * bool indicating if an application is connected to the socket.
-            *
-            * @version 1.0
-            */
-            %read-only bool Connected;
-        }
-    }
+    return 0;
 }
 
-%populate {
-    on event "dm:object-changed" call socket_global_enabled_changed
-        filter 'path matches "PacketInterception\.$" && contains("parameters.Enable")';
+int __wrap_amxo_connection_remove(amxo_parser_t* parser,
+                                  int fd) {
+    check_expected(parser);
+    check_expected(fd);
 
-    on event "dm:object-changed" call socket_config_changed
-        filter 'path matches "PacketInterception\.CommunicationConfig\.Socket\.[0-9]+\.$"';
+    assert_non_null(parser);
 
-    on event "dm:instance-added" call socket_config_added
-        filter 'path matches "PacketInterception\.CommunicationConfig\.Socket\.$"';
+    return 0;
 }
+

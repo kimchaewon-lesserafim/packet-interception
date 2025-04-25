@@ -72,42 +72,118 @@
 #include "test_setup.h"
 
 #define TEST_COMM_CONFIG    "comm-config-test"
+#define TEST_URI            "/tmp/test"
 
-void test_comm_config_create(UNUSED void** state) {
-    amxc_var_t args;
-    amxc_var_t ret;
+static void* priv = NULL;
 
-    amxc_var_init(&args);
-    amxc_var_init(&ret);
+void test_comm_config_dm_create(UNUSED void** state) {
+    amxd_dm_t* dm = amxut_bus_dm();
+    amxd_trans_t trans;
+    amxc_var_t params;
+    amxd_object_t* object = NULL;
 
-    // Create module args
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "Name", "dummy_1");
-    amxc_var_add_key(cstring_t, &args, "Module", TEST_MOD);
+    amxd_trans_init(&trans);
+    amxc_var_init(&params);
 
-    // Register module
-    assert_int_equal(amxm_execute_function("self", "packet-interception", "register-comm-config", &args, &ret), 0);
+    fprintf(stdout, "add PacketInterception.CommunicationConfig.Socket instance, status will be Disabled by default\n");
+    amxd_trans_select_pathf(&trans, "PacketInterception.CommunicationConfig.Socket.");
+    amxd_trans_add_inst(&trans, 0, TEST_COMM_CONFIG);
+    amxd_trans_set_value(cstring_t, &trans, "URI", TEST_URI);
+    amxd_trans_set_value(bool, &trans, "Event", false);
 
-    test_ic_condition_add_comm_config(comm_config_find("dummy_1"));
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxut_bus_handle_events();
+    amxd_trans_clean(&trans);
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.CommunicationConfig.Socket.1");
+    assert_non_null(object);
+    assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
+    amxc_var_dump(&params, STDOUT_FILENO);
+    assert_string_equal(GET_CHAR(&params, "Status"), "Disabled");
 
-    amxc_var_clean(&args);
-    amxc_var_clean(&ret);
+    priv = object->priv;
+    test_ic_condition_add_comm_config((socket_config_t*) priv);
+
+    amxd_trans_clean(&trans);
+    amxc_var_clean(&params);
 }
 
-void test_comm_config_delete(UNUSED void** state) {
-    amxc_var_t args;
-    amxc_var_t ret;
+void test_comm_config_dm_enable(UNUSED void** state) {
+    amxd_dm_t* dm = amxut_bus_dm();
+    amxd_trans_t trans;
+    amxc_var_t params;
+    amxd_object_t* object = NULL;
 
-    amxc_var_init(&args);
-    amxc_var_init(&ret);
+    amxd_trans_init(&trans);
+    amxc_var_init(&params);
 
-    // Create module args
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "Name", "dummy_1");
+    // Expect imtp listen connection to be added at test uri.
+    expect_any(__wrap_imtp_connection_listen, icon);
+    expect_string(__wrap_imtp_connection_listen, uri, TEST_URI);
+    will_return(__wrap_imtp_connection_listen, 99);
+    will_return(__wrap_imtp_connection_listen, 0);
 
-    // Deregister module
-    assert_int_equal(amxm_execute_function("self", "packet-interception", "deregister-comm-config", &args, &ret), 0);
+    fprintf(stdout, "enable the PacketInterception.CommunicationConfig.Socket instance, expect status to be 'Enabled'\n");
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.CommunicationConfig.Socket.1");
+    amxd_trans_select_object(&trans, object);
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxut_bus_handle_events();
+    amxd_trans_clean(&trans);
+    assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
+    amxc_var_dump(&params, STDOUT_FILENO);
+    assert_string_equal(GET_CHAR(&params, "Status"), "Enabled");
+    assert_false(GETP_BOOL(&params, "Connected"));
 
-    amxc_var_clean(&args);
-    amxc_var_clean(&ret);
+    amxd_trans_clean(&trans);
+    amxc_var_clean(&params);
+}
+
+void test_comm_config_connect(UNUSED void** state) {
+    amxd_object_t* object = NULL;
+    amxc_var_t params;
+
+    amxc_var_init(&params);
+
+    // Expect imtp connection to be accepted and amxo connection added.
+    expect_any(__wrap_imtp_connection_accept, icon);
+    will_return(__wrap_imtp_connection_accept, 50);
+
+    expect_value(__wrap_imtp_connection_get_con, fd, 50);
+
+    // Expect imtp listen connection to be removed.
+    expect_any(__wrap_imtp_connection_delete, icon);
+
+    // Mock a process connecting to the listen socket.
+    socket_accept_cb(0, priv);
+
+    // Assert that datamodel parameter connected is set.
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.CommunicationConfig.Socket.1");
+    assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
+    assert_true(GETP_BOOL(&params, "Connected"));
+
+    // Check that a second connect will not trigger anything.
+    socket_accept_cb(99, priv);
+
+    amxc_var_clean(&params);
+}
+
+
+void test_comm_config_dm_delete(UNUSED void** state) {
+    amxd_dm_t* dm = amxut_bus_dm();
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
+
+    fprintf(stdout, "delete instance, allocated memory should be freed\n");
+    amxd_trans_select_pathf(&trans, "PacketInterception.CommunicationConfig.Socket.");
+    amxd_trans_del_inst(&trans, 0, TEST_COMM_CONFIG);
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxut_bus_handle_events();
+    amxd_trans_clean(&trans);
+
+    fprintf(stdout, "cleanup\n");
+}
+
+void* comm_config_get_priv(void) {
+    return priv;
 }

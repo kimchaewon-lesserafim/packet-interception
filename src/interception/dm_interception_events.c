@@ -152,7 +152,10 @@ void _ic_changed(UNUSED const char* const sig_name,
     amxd_dm_t* dm = packetinterception_get_dm();
     amxd_object_t* objConfig = amxd_dm_signal_get_object(dm, event_data);
     interception_config_t* config = NULL;
-    amxc_var_t* params = GET_ARG(event_data, "parameters");
+    amxc_var_t data;
+    amxc_var_init(&data);
+    amxc_var_copy(&data, event_data);
+    amxc_var_t* params = GET_ARG(&data, "parameters");
     amxc_var_t* status_var = GET_ARG(params, "Status");
     amxc_var_t* nrofbypass_var = GET_ARG(params, "BypassNumberOfEntries");
     amxc_var_t* nrofintercept_var = GET_ARG(params, "InterceptNumberOfEntries");
@@ -169,7 +172,7 @@ void _ic_changed(UNUSED const char* const sig_name,
     amxc_var_delete(&nrofbypass_var);
     amxc_var_delete(&nrofintercept_var);
 
-    if(amxc_htable_is_empty(hparams)) {
+    if(amxc_htable_is_empty(hparams) == true) {
         goto exit;
     }
 
@@ -201,6 +204,7 @@ void _ic_changed(UNUSED const char* const sig_name,
     interception_config_implement_changes();
 
 exit:
+    amxc_var_clean(&data);
     return;
 }
 

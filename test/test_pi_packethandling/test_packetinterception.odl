@@ -4,8 +4,8 @@
         "."
     ];
 
-    conntrack = {
-        notoffload_mark = 1
+    marks = {
+        notoffload = 1
     };
 }
 

@@ -1,3 +1,4 @@
+-include $(STAGINGDIR)/components.config
 include ../makefile.inc
 
 # build destination directories
@@ -23,10 +24,12 @@ SOURCES = $(wildcard $(SRCDIR)/*.c) \
 OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
 
 # compilation and linking flags
-CFLAGS += -Wall -Wextra -Werror \
+CFLAGS += -Wall -Wextra  \
           -Wformat=2 -Wshadow -Wwrite-strings -Wredundant-decls \
           -Wmissing-declarations -Wno-attributes -Wno-format-nonliteral \
           -fPIC -g3 $(addprefix -I ,$(INCDIRS)) \
+		  -DNOT_OFFLOAD_MARK=$(CONFIG_SAH_AMX_PACKET_INTERCEPTION_NOT_OFFLOAD_MARK) \
+		  -DTCP_RESET_MARK=$(CONFIG_SAH_AMX_PACKET_INTERCEPTION_TCPRESET_MARK) \
           -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL=500
 
 ifeq ($(CC_NAME),g++)

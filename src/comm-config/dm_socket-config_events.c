@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,64 +60,103 @@
 **
 ****************************************************************************/
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <setjmp.h>
-#include <stdarg.h>
-#include <unistd.h>
-#include <cmocka.h>
 
-#include <amxc/amxc.h>
-#include <amxc/amxc_macros.h>
-#include <amxp/amxp.h>
-#include <amxd/amxd_dm.h>
-#include <amxd/amxd_object.h>
-#include <amxd/amxd_transaction.h>
-#include <amxo/amxo.h>
-#include <amxm/amxm.h>
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
-#include "test_mod_socket.h"
-#include "mod-comm-socket.h"
-#include "mock.h"
+#include "comm-config/dm_socket-config.h"
+#include "comm-config/socket.h"
 
-#define MOD_NAME "socket"
+#include "amxm/amxm.h"
 
-int test_setup(UNUSED void** state) {
-    mock_init();
-    return 0;
+#define ME "socket"
+
+amxd_object_t* socket_config_template(amxd_dm_t* dm) {
+    amxd_object_t* templ = NULL;
+    templ = amxd_dm_findf(dm, "PacketInterception.CommunicationConfig.Socket");
+    return templ;
 }
 
-int test_teardown(UNUSED void** state) {
-    mock_cleanup();
-    return 0;
+static int comm_config_init(UNUSED amxd_object_t* templ, amxd_object_t* instance, UNUSED void* priv) {
+    socket_config_t* socket = NULL;
+    int retval = 0;
+
+    when_null(instance, exit);
+
+    SAH_TRACEZ_IN(ME);
+
+    socket = (socket_config_t*) instance->priv;
+    if(socket == NULL) {
+        socket = socket_config_create(instance);
+        when_null_trace(socket, exit, ERROR, "Could not create Socket config [%s]", OBJECT_NAME(instance));
+    }
+
+    socket_config_activate(socket);
+    retval = 1;
+
+exit:
+    return retval;
 }
 
-void test_can_start_module(UNUSED void** state) {
-    amxd_dm_t* dm = mock_get_dm();
-    amxd_object_t* object = NULL;
-    amxc_var_t params;
+int socket_config_dm_cleanup(UNUSED amxd_object_t* templ, amxd_object_t* instance, UNUSED void* priv) {
+    socket_config_t* socket = NULL;
 
-    amxc_var_init(&params);
+    when_null(instance, exit);
 
-    assert_int_equal(_socket_config_main(0, dm, mock_get_parser()), 0);
+    socket = (socket_config_t*) instance->priv;
+    when_null(socket, exit);
 
-    handle_events();
+    socket_config_delete(socket);
 
-    object = amxd_dm_findf(dm, "PacketInterception.CommunicationConfig.Socket");
-    assert_non_null(object);
-    assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
-    amxc_var_dump(&params, STDOUT_FILENO);
-
-    amxc_var_clean(&params);
+exit:
+    return 1;
 }
 
-void test_has_functions(UNUSED void** state) {
-    assert_true(amxm_has_function("self", MOD_NAME, "send-packet"));
+void _socket_config_added(UNUSED const char* const sig_name, const amxc_var_t* const event_data, UNUSED void* const priv) {
+    amxd_dm_t* dm = packetinterception_get_dm();
+    amxd_object_t* socket_configs = amxd_dm_signal_get_object(dm, event_data);
+    amxd_object_t* socket_config = amxd_object_get_instance(socket_configs, NULL, GET_UINT32(event_data, "index"));
+
+    SAH_TRACEZ_INFO(ME, "Received event: [%s]", sig_name);
+
+    when_null(socket_config, exit);
+
+    comm_config_init(socket_configs, socket_config, NULL);
+
+exit:
+    return;
 }
 
-void test_can_stop_module(UNUSED void** state) {
-    assert_int_equal(_socket_config_main(1, mock_get_dm(), mock_get_parser()), 0);
+void _socket_config_changed(UNUSED const char* const sig_name,
+                            const amxc_var_t* const event_data,
+                            UNUSED void* const priv) {
+    amxd_dm_t* dm = packetinterception_get_dm();
+    amxd_object_t* objSocketConfig = amxd_dm_signal_get_object(dm, event_data);
+    socket_config_t* socket = NULL;
+    amxc_var_t data;
+    amxc_var_init(&data);
+    amxc_var_copy(&data, event_data);
+    amxc_var_t* params = GET_ARG(&data, "parameters");
+    amxc_var_t* status_var = GET_ARG(params, "Status");
+    const amxc_htable_t* hparams = amxc_var_constcast(amxc_htable_t, params);
 
-    handle_events();
+    // Status update should not trigger deactivation of socket config
+    if((status_var != NULL) && (amxc_htable_size(hparams) == 1)) {
+        goto exit;
+    }
+
+    SAH_TRACEZ_INFO(ME, "Received event: [%s]", sig_name);
+
+    when_null(objSocketConfig, exit);
+    socket = (socket_config_t*) objSocketConfig->priv;
+    when_null(socket, exit);
+
+    socket_config_deactivate(socket);
+    socket_config_activate(socket);
+
+exit:
+    amxc_var_clean(&data);
+    return;
 }

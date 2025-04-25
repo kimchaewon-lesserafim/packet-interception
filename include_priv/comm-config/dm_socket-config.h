@@ -59,29 +59,33 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-
-#ifndef __COMMUNICATIONCONFIG_H__
-#define __COMMUNICATIONCONFIG_H__
+#ifndef __DM_SOCKETCONFIG_H__
+#define __DM_SOCKETCONFIG_H__
 
 #include "packet-interception.h"
-#include "interception/ic_condition.h"
 
-typedef struct {
-    amxc_string_t name;
-    amxc_string_t parser;
-    amxc_string_t module;
-    amxc_llist_it_t it;
-} communication_config_t;
+// Action handlers
+amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
+                                    amxd_param_t* param,
+                                    amxd_action_t reason,
+                                    const amxc_var_t* const args,
+                                    amxc_var_t* const retval,
+                                    void* priv);
 
-bool comm_config_send_packet_next(ic_condition_t* ic_cond, packet_id_t* packet, packet_data_t* data, uint64_t* priority);
-bool comm_config_process_verdict(const communication_config_t* config, const packet_id_t* packet, const packet_verdict_t* verdict);
+amxd_status_t _socket_config_instance_cleanup(amxd_object_t* object, amxd_param_t* param, amxd_action_t reason,
+                                              const amxc_var_t* const args, amxc_var_t* const retval, void* priv);
 
-communication_config_t* comm_config_find(const char* name);
+// Event handlers
+void _socket_config_added(const char* const sig_name,
+                          const amxc_var_t* const data,
+                          void* const priv);
 
-bool comm_config_register(const char* name, const char* parser, const char* module);
-bool comm_config_deregister(const char* name);
+void _socket_config_changed(const char* const sig_name,
+                            const amxc_var_t* const data,
+                            void* const priv);
 
-void comm_config_init(void);
-void comm_config_cleanup(void);
+// Others
+amxd_object_t* socket_config_template(amxd_dm_t* dm);
+int socket_config_dm_cleanup(amxd_object_t* templ, amxd_object_t* instance, void* priv);
 
-#endif // __COMMUNICATIONCONFIG_H__
+#endif // __DM_SOCKETCONFIG_H__

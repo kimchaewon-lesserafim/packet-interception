@@ -104,9 +104,8 @@ int __wrap_nfqueue_new(nfqueue_t** nfqueue, uint16_t qnum, int8_t ip_version, bo
     return mock_type(int);
 }
 
-void __wrap_nfqueue_delete(nfqueue_t** nfqueue, bool close_socket) {
+void __wrap_nfqueue_delete(nfqueue_t** nfqueue) {
     check_expected(*nfqueue);
-    check_expected(close_socket);
 
     free(*nfqueue);
 }
@@ -141,26 +140,8 @@ int __wrap_nflog_get_fd(nflog_t* nflog) {
     return mock_type(int);
 }
 
-int __wrap_nfqueue_read(nfqueue_t* nfqueue, nfqueue_data_t* nfqdata, packet_data_t** packet) {
-    char* payload = NULL;
-
+int __wrap_nfqueue_read(nfqueue_t* nfqueue) {
     check_expected(nfqueue);
-    assert_non_null(nfqdata);
-    assert_non_null(packet);
-
-    nfqdata->group = mock_type(int);
-    nfqdata->id = mock_type(int);
-
-    *packet = calloc(1, sizeof(packet_data_t));
-    assert_non_null(*packet);
-
-    (*packet)->mark = mock_type(int);
-    (*packet)->conntrack_data.mark = mock_type(int);
-    (*packet)->conntrack_data.l4protocol = mock_type(int);
-
-    payload = mock_ptr_type(char*);
-    (*packet)->payload = (unsigned char*) strdup(payload);
-    (*packet)->payload_len = strlen(payload);
 
     return mock_type(int);
 }

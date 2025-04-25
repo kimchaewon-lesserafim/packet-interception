@@ -59,69 +59,36 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include <stdlib.h>
-#include <stdio.h>
-#include <string.h>
-#include <debug/sahtrace.h>
-#include <debug/sahtrace_macros.h>
+#ifndef __COMM_SOCKET_H__
+#define __COMM_SOCKET_H__
 
 #include "packet-interception.h"
+#include "interception/ic_condition.h"
 
-#include "amxm/amxm.h"
+#include <imtp/imtp_connection.h>
 
-#include "comm-config/parser.h"
+#include <netlink-utils/nfqueue.h>
 
-#define ME "parser"
+typedef struct {
+    common_t common;
+    imtp_connection_t* listen_conn;
+    imtp_connection_t* accepted_conn;
+    bool event_only;
+    amxc_llist_it_t it;
+} socket_config_t;
 
-bool parser_parse(const char* parser, const char* interception, amxc_var_t* dest, amxc_var_t* data) {
-    bool ret = false;
-    int res = -1;
+socket_config_t* socket_config_create(amxd_object_t* object);
+void socket_config_delete(socket_config_t* socket);
 
-    when_null(data, exit);
-    when_null(dest, exit);
-    when_null(parser, exit);
+socket_config_t* socket_config_find(const char* name);
 
-    if(STRING_EMPTY(parser)) {
-        amxc_var_copy(dest, data);
-    } else {
-        if(strcmp(interception, "Flowmonitor") == 0) {
-            res = amxm_execute_function(parser, parser, "flow-parser", data, dest);
-        } else {
-            res = amxm_execute_function(parser, parser, "packet-parser", data, dest);
-        }
-        when_failed_trace(res, exit, INFO, "Could not parse");
-    }
+bool socket_config_activate(socket_config_t* priv);
+bool socket_config_deactivate(socket_config_t* priv);
+void socket_config_activate_deactivate_all(bool activate);
 
-    ret = true;
+bool socket_config_send_packet(ic_condition_t* ic_cond, nfqueue_data_t* nfqdata, uint64_t* priority);
 
-exit:
-    return ret;
-}
+void socket_read_cb(int fd, void* data);
+void socket_accept_cb(int fd, void* data);
 
-void parser_init(void) {
-    amxd_dm_t* dm = packetinterception_get_dm();
-    amxd_object_t* comm_config = amxd_dm_findf(dm, "PacketInterception.CommunicationConfig");
-    const amxc_var_t* parsers = amxd_object_get_param_value(comm_config, "SupportedParsers");
-    amxc_var_t lparsers;
-    amxm_shared_object_t* so = NULL;
-    amxc_string_t mod_path;
-    int retval;
-
-    amxc_var_init(&lparsers);
-    amxc_string_init(&mod_path, 0);
-
-    amxc_var_convert(&lparsers, parsers, AMXC_VAR_ID_LIST);
-    amxc_var_for_each(parser, &lparsers) {
-        const char* name = GETP_CHAR(parser, NULL);
-        amxc_string_setf(&mod_path, "%s/mod-parser-%s.so",
-                         packetinterception_get_parser_module_dir("/usr/lib/amx/packet-interception/modules/parser"), name);
-        SAH_TRACEZ_INFO(ME, "loading parser [%s] (file = [%s])", name, amxc_string_get(&mod_path, 0));
-        retval = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));
-        SAH_TRACEZ_INFO(ME, "Loading parser [%s] returned [%d]", name, retval);
-        when_false(retval == 0, exit);
-    }
-
-exit:
-    amxc_string_clean(&mod_path);
-    amxc_var_clean(&lparsers);
-}
+#endif // __COMM_SOCKET_H__

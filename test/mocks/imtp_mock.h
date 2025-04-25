@@ -52,114 +52,17 @@
 **
 ****************************************************************************/
 
-#include <stdarg.h>
-#include <stddef.h>
-#include <setjmp.h>
-#include <cmocka.h>
-#include <stdlib.h>
-#include <string.h>
+#ifndef __TEST_IMTP_MOCK_H__
+#define __TEST_IMTP_MOCK_H__
 
-#include "imtp_mock.h"
-#include "mock.h"
-#include "packet-interception/packet.h"
+#include <imtp/imtp_connection.h>
 
-struct _imtp_connection {
-    int fd;
-};
+int __wrap_imtp_connection_connect(imtp_connection_t** icon, char* from_uri, char* to_uri);
+int __wrap_imtp_connection_listen(imtp_connection_t** icon, const char* uri, imtp_connection_accept_cb_t fn);
+int __wrap_imtp_connection_accept(imtp_connection_t* icon);
+void __wrap_imtp_connection_delete(imtp_connection_t** icon);
+int __wrap_imtp_connection_read_frame(imtp_connection_t* icon, imtp_frame_t** frame);
+int __wrap_imtp_connection_write_frame(imtp_connection_t* icon, imtp_frame_t* frame);
+imtp_connection_t* __wrap_imtp_connection_get_con(int fd);
 
-int __wrap_imtp_connection_connect(imtp_connection_t** icon, char* from_uri, char* to_uri) {
-    check_expected_ptr(icon);
-    check_expected_ptr(from_uri);
-    check_expected_ptr(to_uri);
-
-    assert_non_null(icon);
-    assert_non_null(to_uri);
-    assert_non_null(from_uri);
-
-    *icon = calloc(1, sizeof(imtp_connection_t));
-    (*icon)->fd = mock_type(int);
-
-    return mock_type(int);
-}
-
-int __wrap_imtp_connection_accept(imtp_connection_t* icon) {
-    check_expected(icon);
-
-    assert_non_null(icon);
-
-    return mock_type(int);
-}
-
-int __wrap_imtp_connection_listen(imtp_connection_t** icon, const char* uri, UNUSED imtp_connection_accept_cb_t fn) {
-    check_expected(icon);
-    check_expected(uri);
-
-    assert_non_null(icon);
-    assert_non_null(uri);
-
-    *icon = calloc(1, sizeof(imtp_connection_t));
-    assert_non_null(icon);
-
-    (*icon)->fd = mock_type(int);
-
-    return mock_type(int);
-}
-
-void __wrap_imtp_connection_delete(imtp_connection_t** icon) {
-    check_expected(icon);
-
-    assert_non_null(icon);
-
-    free(*icon);
-    *icon = NULL;
-}
-
-imtp_connection_t* __wrap_imtp_connection_get_con(int fd) {
-    imtp_connection_t* icon = NULL;
-
-    check_expected(fd);
-
-    icon = calloc(1, sizeof(imtp_connection_t));
-    assert_non_null(icon);
-
-    icon->fd = fd;
-
-    return icon;
-}
-
-int __wrap_imtp_connection_read_frame(imtp_connection_t* icon, imtp_frame_t** frame) {
-    imtp_tlv_t* tlv_packet = NULL;
-    imtp_tlv_t* tlv_verdict = NULL;
-    packet_id_t packet;
-    packet_verdict_t verdict;
-
-    check_expected(icon);
-    check_expected(frame);
-
-    assert_non_null(icon);
-    assert_non_null(frame);
-
-    packet.group = mock_type(int);
-    packet.id = mock_type(int);
-
-    verdict.verdict = 1;
-    verdict.mark = mock_type(int);
-    verdict.mark_mask = mock_type(int);
-    verdict.connmark = 0;
-    verdict.connmark_mask = 0;
-
-    imtp_frame_new(frame);
-    imtp_tlv_new(&tlv_packet, imtp_tlv_type_packet_id, sizeof(packet_id_t), &packet, 0, IMTP_TLV_COPY);
-    imtp_frame_tlv_add(*frame, tlv_packet);
-    imtp_tlv_new(&tlv_verdict, imtp_tlv_type_packet_verdict, sizeof(packet_verdict_t), &verdict, 0, IMTP_TLV_COPY);
-    imtp_frame_tlv_add(*frame, tlv_verdict);
-
-    return 0;
-}
-
-int __wrap_imtp_connection_write_frame(imtp_connection_t* icon, imtp_frame_t* frame) {
-    check_expected_ptr(icon);
-    check_expected_ptr(frame);
-
-    return mock_type(int);
-}
+#endif // __TEST_IMTP_MOCK_H__

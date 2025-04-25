@@ -72,9 +72,11 @@
 int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_packethandler_dm_create),
-        cmocka_unit_test(test_comm_config_create),
+        cmocka_unit_test(test_comm_config_dm_create),
         cmocka_unit_test(test_packethandler_default_action),
         cmocka_unit_test(test_packethandler_dm_enable),
+        cmocka_unit_test(test_comm_config_dm_enable),
+        cmocka_unit_test(test_comm_config_connect),
         cmocka_unit_test(test_packethandler_timeout),
         cmocka_unit_test(test_packethandler_reply),
         cmocka_unit_test(test_packethandler_set_connmark),
@@ -82,7 +84,7 @@ int main(void) {
         cmocka_unit_test(test_packethandler_reply_connmark),
         cmocka_unit_test(test_packethandler_reply_big_packet_id),
         cmocka_unit_test(test_packethandler_dm_delete),
-        cmocka_unit_test(test_comm_config_delete),
+        cmocka_unit_test(test_comm_config_dm_delete),
     };
     return cmocka_run_group_tests(tests, test_packethandling_setup, test_packethandling_teardown);
 }

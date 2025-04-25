@@ -65,12 +65,13 @@
 
 #include "interception/ic_condition.h"
 
-#include "comm-config/comm-config.h"
+#include "comm-config/socket.h"
 
 typedef struct  {
     common_t common;
-    communication_config_t* comm_config;
+    socket_config_t* comm_config;
     uint64_t priority;
+    ic_condition_t* ic_cond;
     amxc_llist_it_t it;
 } ic_comm_config_t;
 

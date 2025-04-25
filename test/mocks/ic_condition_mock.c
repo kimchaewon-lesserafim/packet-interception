@@ -94,7 +94,7 @@ void test_ic_condition_delete(void) {
     free(ic_cond);
 }
 
-void test_ic_condition_add_comm_config(communication_config_t* config) {
+void test_ic_condition_add_comm_config(socket_config_t* config) {
     ic_comm_config_t* ic_comm = NULL;
 
     ic_comm = calloc(1, sizeof(ic_comm_config_t));

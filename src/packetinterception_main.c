@@ -72,8 +72,15 @@
 #include "interception/interception.h"
 #include "interception/ic_condition.h"
 #include "packet-handler/packet-handler.h"
-#include "comm-config/comm-config.h"
-#include "comm-config/parser.h"
+#include "comm-config/socket.h"
+
+#ifndef NOT_OFFLOAD_MARK
+#define NOT_OFFLOAD_MARK 0x01
+#endif
+
+#ifndef TCP_RESET_MARK
+#define TCP_RESET_MARK 0x01
+#endif
 
 #define ME "packet-interception"
 
@@ -102,12 +109,12 @@ void _packetinterception_enabled_changed(UNUSED const char* const sig_name,
     interception_config_activate_deactivate_all(app.enable);
     ic_condition_activate_deactivate_all(app.enable);
     packet_handler_activate_deactivate_all(app.enable);
+    socket_config_activate_deactivate_all(app.enable);
 }
 
 void _packetinterception_start(UNUSED const char* const sig_name,
                                UNUSED const amxc_var_t* const data,
                                UNUSED void* const priv) {
-    parser_init();
 
     app.enable = amxd_object_get_value(bool, app.common.object, "Enable", NULL);
     if(app.enable) {
@@ -161,21 +168,11 @@ uint32_t packetinterception_get_qnum_min_max(bool min) {
 }
 
 uint32_t packetinterception_get_notoffload_mark(void) {
-    amxc_var_t* conntrack = amxo_parser_get_config(app.parser, "conntrack");
-    int mark = 0;
-
-    mark = GET_UINT32(conntrack, "notoffload_mark");
-
-    return mark;
+    return NOT_OFFLOAD_MARK;
 }
 
 uint32_t packetinterception_get_tcpreset_mark(void) {
-    amxc_var_t* conntrack = amxo_parser_get_config(app.parser, "conntrack");
-    int mark = 0;
-
-    mark = GET_UINT32(conntrack, "tcpreset_mark");
-
-    return mark;
+    return TCP_RESET_MARK;
 }
 
 const char* object_da_string(amxd_object_t* const object, const char* name) {
@@ -208,12 +205,21 @@ static const char* read_status(status_t status) {
 }
 
 void set_status(common_t* c, status_t status) {
-    c->status = status;
+    amxc_var_t old_values;
+
+    amxc_var_init(&old_values);
+    amxc_var_set_type(&old_values, AMXC_VAR_ID_HTABLE);
 
     when_null(amxd_object_get_param_def(c->object, "Status"), out);
 
+    amxc_var_add_key(cstring_t, &old_values, "Status", read_status(c->status));
+
     amxd_object_set_cstring_t(c->object, "Status", read_status(status));
+    amxd_object_emit_changed(c->object, &old_values);
+
+    c->status = status;
 out:
+    amxc_var_clean(&old_values);
     return;
 }
 
@@ -232,8 +238,6 @@ static void packetinterception_init(amxd_dm_t* dm, amxo_parser_t* parser) {
 
     amxm_module_register(&app.mod, so, ME);
 
-    comm_config_init();
-
     netmodel_initialize();
 
     amxp_dir_make(amxc_var_constcast(cstring_t, amxo_parser_get_config(app.parser, "socket_path")), 0700);
@@ -247,7 +251,6 @@ static void packetinterception_exit(amxd_dm_t* dm UNUSED, amxo_parser_t* parser 
     app.dm = NULL;
     app.parser = NULL;
 
-    comm_config_cleanup();
     netmodel_cleanup();
     amxm_close_all();
     SAH_TRACEZ_INFO(ME, "stopped");
@@ -271,16 +274,6 @@ const char* packetinterception_get_table(const char* search_path, const char* de
         table = default_table;
     }
     return table;
-}
-
-const char* packetinterception_get_parser_module_dir(const char* default_dir) {
-    amxc_var_t* dir_var = amxo_parser_get_config(packetinterception_get_parser(), "directories");
-    const char* module_dir = GETP_CHAR(dir_var, "parser_module_dir");
-    if(STRING_EMPTY(module_dir)) {
-        SAH_TRACEZ_WARNING(ME, "Failed to get parser module directory, using default [%s]", default_dir);
-        module_dir = default_dir;
-    }
-    return module_dir;
 }
 
 const char* packetinterception_get_comm_config_module_dir(const char* default_dir) {

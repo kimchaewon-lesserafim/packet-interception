@@ -68,7 +68,7 @@
 #include <linux/if_ether.h>
 
 #include "packet-handler/packet-handler.h"
-#include "comm-config/comm-config.h"
+#include "comm-config/socket.h"
 #include "interception/ic_condition.h"
 
 #include <arpa/inet.h>
@@ -82,7 +82,6 @@ typedef struct {
     uint32_t packetid;
     uint32_t mark;
     uint32_t connmark;
-    uint32_t packet_nr;
     uint64_t current_priority;
     uint8_t tcp_state;
     char* payload;
@@ -91,16 +90,16 @@ typedef struct {
     amxc_llist_it_t it;
 } packet_info_t;
 
-static packet_info_t* packet_info_create(packet_id_t* packet_id, packet_data_t* packet) {
+static packet_info_t* packet_info_create(nfqueue_data_t* nfqdata) {
     packet_info_t* info = NULL;
 
     info = calloc(1, sizeof(packet_info_t));
     when_null(info, exit);
 
-    info->group = packet_id->group;
-    info->packetid = packet_id->id;
-    info->mark = packet->mark;
-    info->connmark = packet->conntrack_data.mark;
+    info->group = nfqdata->id.group;
+    info->packetid = nfqdata->id.id;
+    info->mark = nfqdata->packet.mark;
+    info->connmark = nfqdata->packet.conntrack_data.mark;
 
 exit:
     return info;
@@ -186,7 +185,7 @@ static uint32_t packet_handler_determine_mark(uint32_t packet_mark, uint32_t ver
     return mark;
 }
 
-static bool packet_handler_judge_packet(nfqueue_t* nfqueue, const packet_info_t* info, const packet_verdict_t* verdict, uint32_t nr_of_packets) {
+static bool packet_handler_judge_packet(nfqueue_t* nfqueue, const packet_info_t* info, const packet_verdict_t* verdict, UNUSED uint32_t nr_of_packets) {
     uint32_t mark = 0;
     uint32_t connmark = 0;
     uint32_t pkt_verdict = verdict->verdict;
@@ -200,17 +199,12 @@ static bool packet_handler_judge_packet(nfqueue_t* nfqueue, const packet_info_t*
             // Let the packet pass, it will be catched by the tcp-reset iptables rule using connmark.
             pkt_verdict = NF_ACCEPT;
             connmark |= packetinterception_get_tcpreset_mark();
+        } else {
+            connmark &= ~packetinterception_get_tcpreset_mark();
         }
     }
 
-    // Set the not offload mark so the next packet will be intercepted.
-    if(nr_of_packets > 0) {
-        if(info->packet_nr < nr_of_packets) {
-            connmark |= packetinterception_get_notoffload_mark();
-        } else {
-            connmark &= ~packetinterception_get_notoffload_mark();
-        }
-    }
+    mark |= packetinterception_get_notoffload_mark();
 
     SAH_TRACEZ_INFO(ME, "Setting mark [%d] connmark [%d]", mark, connmark);
 
@@ -312,82 +306,45 @@ exit:
     SAH_TRACEZ_OUT(ME);
 }
 
-void packet_handler_packet_cb(UNUSED int fd, void* priv) {
-    ic_condition_t* ic_cond = NULL;
+void packet_handler_packet_cb(UNUSED nfqueue_t* nfqueue, nfqueue_data_t* nfqdata, void* priv) {
+    ic_condition_t* ic_cond = (ic_condition_t*) priv;
     packet_handler_t* handler = NULL;
     packet_info_t* info = NULL;
-    packet_data_t* packet = NULL;
-    packet_id_t packet_id;
-    nfqueue_data_t nfqdata;
-    uint64_t priority = 0;
-    int ret = -1;
 
     ic_cond = (ic_condition_t* ) priv;
     when_null(ic_cond, exit);
 
     handler = ic_cond->handler;
 
-    when_false(nfqueue_read(ic_cond->nfqueue, &nfqdata, &packet) == 0, exit);
-
     if((handler == NULL) || (handler->common.status != INTERCEPTION_ENABLED)) {
-        nfqueue_judge_packet(ic_cond->nfqueue, nfqdata.id, NF_ACCEPT);
+        nfqueue_judge_packet(ic_cond->nfqueue, nfqdata->id.id, NF_ACCEPT);
         goto exit;
     }
 
     handler->stats.nr_of_packets_received++;
+    info = packet_info_create(nfqdata);
+    when_null_status(info, exit, nfqueue_judge_packet(ic_cond->nfqueue, nfqdata->id.id, NF_ACCEPT));
+    when_true_status(handler->interval <= 0, exit, packet_handler_judge_packet_default(handler, ic_cond->nfqueue, info, ic_cond->nr_of_packets));
 
-    packet_id.id = nfqdata.id;
-    packet_id.group = nfqdata.group;
-
-    info = packet_info_create(&packet_id, packet);
-
-    if(handler->interval <= 0) {
-        packet_handler_judge_packet_default(handler, ic_cond->nfqueue, info, ic_cond->nr_of_packets);
-        goto exit;
-    }
-
-    errno = 0;
-    ret = conntrack_get_connection_info(packetinterception_get_conntrack(), &packet->conntrack_data);
-
-    if((packet->conntrack_data.packets_orig == 0) && (packet->conntrack_data.packets_repl == 0)) {
-        packet->conntrack_data.packets_orig = 1;
-        // If ENOENT is returned, it means conntrack is not monitoring the connection yet.
-        if((ret == -1) && (errno == ENOENT)) {
-            // This is the first packet
-            SAH_TRACEZ_INFO(ME, "Received first packet");
-        } else {
-            SAH_TRACEZ_ERROR(ME, "conntrack_get_connection_info failed ret %d errno %d:%s", ret, errno, strerror(errno));
-        }
-    }
-
-    //TODO this should sometimes be packets_orig, packets_reply or packets_orig + packets_reply
-    info->packet_nr = packet->conntrack_data.packets_orig + packet->conntrack_data.packets_repl;
-
-    if(packet->conntrack_data.l4protocol == 6) {
-        info->tcp_state = packet->conntrack_data.tcp_state;
+    if(nfqdata->packet.conntrack_data.l4protocol == 6) {
+        info->tcp_state = nfqdata->packet.conntrack_data.tcp_state;
     }
 
     // NOTE: NFQUEUE timestamp is NOK. This should be fixed in the kernel
-    gettimeofday(&packet->timestamp, NULL);
-    memcpy(&info->timestamp, &packet->timestamp, sizeof(struct timeval));
+    gettimeofday(&nfqdata->packet.timestamp, NULL);
+    memcpy(&info->timestamp, &nfqdata->packet.timestamp, sizeof(struct timeval));
     amxc_llist_append(&handler->packets_llist, &info->it);
     if(amxc_llist_size(&handler->packets_llist) == 1) {
         amxp_timer_start(handler->timer, handler->interval);
     }
 
-    //TODO multiple comm configs
-    priority = info->current_priority;
-    while(comm_config_send_packet_next(ic_cond, &packet_id, packet, &priority) == false) {
-        if(priority != info->current_priority) {
-            info->current_priority = priority;
-        } else {
-            packet_handler_judge_packet_default(handler, ic_cond->nfqueue, info, ic_cond->nr_of_packets);
-            break;
-        }
+    //TODO multiple comm configs support
+    if(socket_config_send_packet(ic_cond, nfqdata, &info->current_priority) == false) {
+        packet_handler_judge_packet_default(handler, ic_cond->nfqueue, info, ic_cond->nr_of_packets);
+        goto exit;
     }
 
 exit:
-    packet_data_cleanup(&packet);
     return;
 }
 

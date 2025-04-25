@@ -68,11 +68,6 @@
 
     import-dbg = false;
 
-    // Default directories for modules
-    directories = {
-        parser_module_dir = "/usr/lib/amx/packet-interception/modules/parser"
-    };
-
     odl = {
         dm-load = true,
         load-dm-events = true,
@@ -107,11 +102,6 @@
         queue_number_max = 32
     };
 
-    conntrack = {
-        notoffload_mark = 16,
-        tcpreset_mark = 32
-    };
-
     socket_path = "/var/run/packetinterception";
 
     sahtrace = {
@@ -125,11 +115,9 @@
         "condition" = 200,
         "ic_condition" = 200,
         "packet_handler" = 200,
-        "comm_config" = 200,
         "ic_comm_config" = 200,
         "parser" = 200,
-        "socket" = 200,
-        "conntrack" = 200
+        "socket" = 200
     };
 }
 
@@ -139,8 +127,6 @@ import "mod-dmext.so";
 import "${name}.so" as packet-interception;
 
 include "${definition_file}";
-
-include "socket.odl"; // includes socket communication config
 
 %define {
     entry-point packet-interception.packetinterception_main;

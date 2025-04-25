@@ -30,7 +30,15 @@ MOCK_WRAP = fw_add_chain \
 			conntrack_delete \
 			conntrack_get_fd \
 			packet_parse_flow_info \
-			ic_condition_find_by_qnum
+			ic_condition_find_by_qnum \
+			imtp_connection_connect \
+			imtp_connection_listen \
+			imtp_connection_accept \
+			imtp_connection_delete \
+			imtp_connection_read_frame \
+			imtp_connection_write_frame \
+			imtp_connection_get_con
+
 
 WRAP_FUNC=-Wl,--wrap=
 
@@ -43,6 +51,6 @@ CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
 
 LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
 		   $(shell pkg-config --libs cmocka) -lamxc -lamxp -lamxd -lamxb -lamxo -lamxj -lamxm -lamxut \
-		   -ldl -lpthread -lsahtrace -lfwrules -lipat -lnetlink-utils -lnetmodel -lpacket-interception
+		   -ldl -lpthread -lsahtrace -lfwrules -lipat -lnetlink-utils -lnetmodel -lpacket-interception -limtp
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))

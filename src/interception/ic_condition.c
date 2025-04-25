@@ -179,10 +179,12 @@ static bool ic_condition_implement(ic_condition_t* ic_cond, bool ipv4, bool repl
     fw_rule_set_ipv4(r, ipv4);
 
     if(ic_cond->type == INTERCEPT) {
-        fw_rule_set_connbytes_min(r, 0);
-        fw_rule_set_connbytes_max(r, ic_cond->nr_of_packets);
-        fw_rule_set_connbytes_param(r, "packets");
-        fw_rule_set_connbytes_direction(r, fw_direction_to_char(ic_cond->direction));
+        if(ic_cond->nr_of_packets > 0) {
+            fw_rule_set_connbytes_min(r, 0);
+            fw_rule_set_connbytes_max(r, ic_cond->nr_of_packets);
+            fw_rule_set_connbytes_param(r, "packets");
+            fw_rule_set_connbytes_direction(r, fw_direction_to_char(ic_cond->direction));
+        }
 
         fw_rule_set_target_nfqueue_options(r, ic_cond->qnum, 1, 0);
     } else if(ic_cond->type == BYPASS) {
@@ -203,74 +205,81 @@ exit:
     return res;
 }
 
+static void ic_condition_read_cb(UNUSED int fd, void* priv) {
+    nfqueue_read((nfqueue_t*) priv);
+}
+
 static bool ic_condition_activate(ic_condition_t* ic_cond) {
     bool enabled = amxd_object_get_value(bool, ic_cond->common.object, "Enable", NULL);
 
     if(enabled && (ic_cond->config->common.status == INTERCEPTION_ENABLED) && packetinterception_get_enable()) {
-        if(ic_cond->common.status != INTERCEPTION_ENABLED) {
+        if((ic_cond->type == BYPASS) || (amxc_llist_is_empty(&ic_cond->comm_configs) == false)) {
+            if(ic_cond->common.status != INTERCEPTION_ENABLED) {
 
-            when_false_status(ic_condition_get_num(ic_cond, &ic_cond->qnum), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
-            when_null_status(ic_cond->condition, error, set_status(&ic_cond->common, INTERCEPTION_ERROR_MISCONFIG));
+                when_false_status(ic_condition_get_num(ic_cond, &ic_cond->qnum), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+                when_null_status(ic_cond->condition, error, set_status(&ic_cond->common, INTERCEPTION_ERROR_MISCONFIG));
 
-            if(ic_cond->condition->ipversion != 6) {
-                SAH_TRACEZ_INFO(ME, "Apply IPV4 Condition");
-                switch(ic_cond->direction) {
-                case ORIGINAL:
-                    when_false_status(ic_condition_implement(ic_cond, true, false), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
-                    break;
-                case REPLY:
-                    when_false_status(ic_condition_implement(ic_cond, true, true), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
-                    break;
-                case BOTH:
-                    when_false_status(ic_condition_implement(ic_cond, true, false), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
-
-                    bool reply_needed = (!amxc_string_is_empty(&ic_cond->condition->source)) || (!amxc_string_is_empty(&ic_cond->condition->destination)) ||
-                        (ic_cond->condition->nr_of_src_ports > 0) || (ic_cond->condition->nr_of_dst_ports > 0);
-
-                    if(reply_needed) {
+                if(ic_cond->condition->ipversion != 6) {
+                    SAH_TRACEZ_INFO(ME, "Apply IPV4 Condition");
+                    switch(ic_cond->direction) {
+                    case ORIGINAL:
+                        when_false_status(ic_condition_implement(ic_cond, true, false), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+                        break;
+                    case REPLY:
                         when_false_status(ic_condition_implement(ic_cond, true, true), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+                        break;
+                    case BOTH:
+                        when_false_status(ic_condition_implement(ic_cond, true, false), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+
+                        bool reply_needed = (!amxc_string_is_empty(&ic_cond->condition->source)) || (!amxc_string_is_empty(&ic_cond->condition->destination)) ||
+                            (ic_cond->condition->nr_of_src_ports > 0) || (ic_cond->condition->nr_of_dst_ports > 0);
+
+                        if(reply_needed) {
+                            when_false_status(ic_condition_implement(ic_cond, true, true), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+                        }
+                        break;
                     }
-                    break;
                 }
-            }
 
-            if(ic_cond->condition->ipversion != 4) {
-                SAH_TRACEZ_INFO(ME, "Apply IPV6 Condition");
-                switch(ic_cond->direction) {
-                case ORIGINAL:
-                    when_false_status(ic_condition_implement(ic_cond, false, false), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
-                    break;
-                case REPLY:
-                    when_false_status(ic_condition_implement(ic_cond, false, true), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
-                    break;
-                case BOTH:
-                    when_false_status(ic_condition_implement(ic_cond, false, false), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
-
-                    bool reply_needed = (!amxc_string_is_empty(&ic_cond->condition->source)) || (!amxc_string_is_empty(&ic_cond->condition->destination)) ||
-                        (ic_cond->condition->nr_of_src_ports > 0) || (ic_cond->condition->nr_of_dst_ports > 0);
-
-                    if(reply_needed) {
+                if(ic_cond->condition->ipversion != 4) {
+                    SAH_TRACEZ_INFO(ME, "Apply IPV6 Condition");
+                    switch(ic_cond->direction) {
+                    case ORIGINAL:
+                        when_false_status(ic_condition_implement(ic_cond, false, false), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+                        break;
+                    case REPLY:
                         when_false_status(ic_condition_implement(ic_cond, false, true), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+                        break;
+                    case BOTH:
+                        when_false_status(ic_condition_implement(ic_cond, false, false), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+
+                        bool reply_needed = (!amxc_string_is_empty(&ic_cond->condition->source)) || (!amxc_string_is_empty(&ic_cond->condition->destination)) ||
+                            (ic_cond->condition->nr_of_src_ports > 0) || (ic_cond->condition->nr_of_dst_ports > 0);
+
+                        if(reply_needed) {
+                            when_false_status(ic_condition_implement(ic_cond, false, true), error, set_status(&ic_cond->common, INTERCEPTION_ERROR));
+                        }
+                        break;
                     }
-                    break;
                 }
+
+                if(fw_commit(fw_rule_callback) != 0) {
+                    SAH_TRACEZ_ERROR(ME, "Failed to commit rules");
+                    set_status(&ic_cond->common, INTERCEPTION_ERROR);
+                    goto error;
+                }
+
+                if(ic_cond->type == INTERCEPT) {
+                    when_failed_trace(nfqueue_new(&ic_cond->nfqueue, ic_cond->qnum, 0, true, packet_handler_packet_cb, ic_cond), error, ERROR, "Could not initialize nfqueue for condition [%s]", OBJECT_NAME(ic_cond->common.object));
+                    amxo_connection_add(packetinterception_get_parser(), nfqueue_get_fd(ic_cond->nfqueue), ic_condition_read_cb, NULL, AMXO_CUSTOM, ic_cond->nfqueue);
+                }
+
+                set_status(&ic_cond->common, INTERCEPTION_ENABLED);
+            } else {
+                SAH_TRACEZ_NOTICE(ME, "Condition[%s] is already active", OBJECT_NAME(ic_cond->common.object));
             }
-
-            if(fw_commit(fw_rule_callback) != 0) {
-                SAH_TRACEZ_ERROR(ME, "Failed to commit rules");
-                set_status(&ic_cond->common, INTERCEPTION_ERROR);
-                goto error;
-            }
-
-            if(ic_cond->type == INTERCEPT) {
-                when_failed_trace(nfqueue_new(&ic_cond->nfqueue, ic_cond->qnum, 0, true), error, ERROR, "Could not initialize nfqueue for condition [%s]", OBJECT_NAME(ic_cond->common.object));
-                amxo_connection_add(packetinterception_get_parser(), nfqueue_get_fd(ic_cond->nfqueue), packet_handler_packet_cb, NULL, AMXO_CUSTOM, ic_cond);
-            }
-
-            set_status(&ic_cond->common, INTERCEPTION_ENABLED);
-
         } else {
-            SAH_TRACEZ_NOTICE(ME, "Condition[%s] is already active", OBJECT_NAME(ic_cond->common.object));
+            SAH_TRACEZ_NOTICE(ME, "Condition[%s] has no communication configs", OBJECT_NAME(ic_cond->common.object));
         }
     } else {
         SAH_TRACEZ_INFO(ME, "Condition[%s] is not active", OBJECT_NAME(ic_cond->common.object));
@@ -283,7 +292,7 @@ error:
     amxc_llist_append(&cond_llist, &ic_cond->it);
     if(ic_cond->nfqueue) {
         amxo_connection_remove(packetinterception_get_parser(), nfqueue_get_fd(ic_cond->nfqueue));
-        nfqueue_delete(&ic_cond->nfqueue, true);
+        nfqueue_delete(&ic_cond->nfqueue);
     }
     fw_folder_delete_rules(ic_cond->folder);
     fw_folder_delete_rules(ic_cond->folder6);
@@ -298,7 +307,7 @@ static bool ic_condition_deactivate(ic_condition_t* ic_cond) {
         SAH_TRACEZ_NOTICE(ME, "Condition [%s] Active, deactivate it", OBJECT_NAME(ic_cond->common.object));
         if(ic_cond->nfqueue) {
             amxo_connection_remove(packetinterception_get_parser(), nfqueue_get_fd(ic_cond->nfqueue));
-            nfqueue_delete(&ic_cond->nfqueue, true);
+            nfqueue_delete(&ic_cond->nfqueue);
         }
         fw_folder_delete_rules(ic_cond->folder);
         fw_folder_delete_rules(ic_cond->folder6);

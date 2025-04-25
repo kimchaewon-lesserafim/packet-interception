@@ -69,7 +69,7 @@
 ic_condition_t* test_ic_condition_create(void);
 void test_ic_condition_delete(void);
 
-void test_ic_condition_add_comm_config(communication_config_t* config);
+void test_ic_condition_add_comm_config(socket_config_t* config);
 
 ic_condition_t* test_ic_condition_get(void);
 

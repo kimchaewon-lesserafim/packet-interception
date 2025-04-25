@@ -79,6 +79,9 @@
 #define TEST_CONDITION_2    "cond-test2"
 #define TEST_CONDITION_3    "cond-test3"
 
+#define TEST_IC_COMM_1      "comm_1"
+#define TEST_IC_COMM_2      "comm_2"
+
 #define TEST_HANDLER        "handler-test"
 
 fw_rule_t* setup_get_rule(int index);

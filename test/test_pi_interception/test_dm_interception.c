@@ -78,6 +78,85 @@
 #include "interception/interception.h"
 #include "test_ic_setup.h"
 
+void test_ic_comm_config_dm_create(UNUSED void** state) {
+    amxd_dm_t* dm = amxut_bus_dm();
+    amxd_trans_t trans;
+    amxc_var_t params;
+    amxd_object_t* object = NULL;
+
+    amxd_trans_init(&trans);
+    amxc_var_init(&params);
+
+    fprintf(stdout, "add PacketInterception.Interception.1.Intercept.1.CommunicationConfig instance\n");
+    amxd_trans_select_pathf(&trans, "PacketInterception.Interception.1.Intercept.1.CommunicationConfig");
+    amxd_trans_add_inst(&trans, 0, TEST_IC_COMM_1);
+    amxd_trans_set_value(cstring_t, &trans, "CommunicationConfig", TEST_IC_COMM_1);
+    amxd_trans_set_value(uint32_t, &trans, "Priority", 5);
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+
+    amxut_bus_handle_events();
+    amxd_trans_clean(&trans);
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.Interception.1.Intercept.1.CommunicationConfig.1");
+    assert_non_null(object);
+    assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
+    assert_string_equal(GET_CHAR(&params, "CommunicationConfig"), TEST_IC_COMM_1);
+    amxc_var_dump(&params, STDOUT_FILENO);
+
+    fprintf(stdout, "add PacketInterception.Interception.1.Intercept.1.CommunicationConfig instance\n");
+    amxd_trans_select_pathf(&trans, "PacketInterception.Interception.1.Intercept.2.CommunicationConfig");
+    amxd_trans_add_inst(&trans, 0, TEST_IC_COMM_2);
+    amxd_trans_set_value(cstring_t, &trans, "CommunicationConfig", TEST_IC_COMM_2);
+    amxd_trans_set_value(uint32_t, &trans, "Priority", 5);
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+
+    amxut_bus_handle_events();
+    amxd_trans_clean(&trans);
+    object = amxd_dm_findf(amxut_bus_dm(), "PacketInterception.Interception.1.Intercept.2.CommunicationConfig.1");
+    assert_non_null(object);
+    assert_int_equal(amxd_object_get_params(object, &params, amxd_dm_access_protected), 0);
+    assert_string_equal(GET_CHAR(&params, "CommunicationConfig"), TEST_IC_COMM_2);
+    amxc_var_dump(&params, STDOUT_FILENO);
+
+    amxc_var_clean(&params);
+}
+
+void test_ic_comm_config_dm_delete(UNUSED void** state) {
+    amxd_dm_t* dm = amxut_bus_dm();
+    amxd_trans_t trans;
+    fw_rule_t* r1 = setup_get_rule(2);
+    fw_rule_t* r2 = setup_get_rule(3);
+
+    amxd_trans_init(&trans);
+
+    fprintf(stdout, "delete instance, allocated memory should be freed\n");
+    expect_fw_delete_rule(r1, 1);
+    amxd_trans_select_pathf(&trans, "PacketInterception.Interception.1.Intercept.1.CommunicationConfig");
+    amxd_trans_del_inst(&trans, 0, TEST_IC_COMM_1);
+
+    expect_any(__wrap_nfqueue_get_fd, nfqueue);
+    will_return(__wrap_nfqueue_get_fd, 5);
+    expect_any(__wrap_nfqueue_delete, *nfqueue);
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxut_bus_handle_events();
+
+    amxd_trans_clean(&trans);
+
+    fprintf(stdout, "delete instance, allocated memory should be freed\n");
+    expect_fw_delete_rule(r2, 1);
+    amxd_trans_select_pathf(&trans, "PacketInterception.Interception.1.Intercept.2.CommunicationConfig");
+    amxd_trans_del_inst(&trans, 0, TEST_IC_COMM_2);
+
+    expect_any(__wrap_nfqueue_get_fd, nfqueue);
+    will_return(__wrap_nfqueue_get_fd, 5);
+    expect_any(__wrap_nfqueue_delete, *nfqueue);
+    assert_int_equal(amxd_trans_apply(&trans, dm), 0);
+    amxut_bus_handle_events();
+
+    amxd_trans_clean(&trans);
+
+    fprintf(stdout, "cleanup\n");
+}
+
 void test_ic_condition_dm_create(UNUSED void** state) {
     amxd_dm_t* dm = amxut_bus_dm();
     amxd_trans_t trans;
@@ -214,35 +293,21 @@ void test_ic_condition_dm_enable(UNUSED void** state) {
 void test_ic_condition_dm_delete(UNUSED void** state) {
     amxd_dm_t* dm = amxut_bus_dm();
     amxd_trans_t trans;
-    fw_rule_t* r1 = setup_get_rule(2);
-    fw_rule_t* r2 = setup_get_rule(3);
     fw_rule_t* r3 = setup_get_rule(4);
 
     amxd_trans_init(&trans);
 
     fprintf(stdout, "delete instance, allocated memory should be freed\n");
-    expect_fw_delete_rule(r1, 1);
-    amxd_trans_select_pathf(&trans, "PacketInterception.Interception.1.Intercept");
+    amxd_trans_select_pathf(&trans, "PacketInterception.Interception.1.Intercept.");
     amxd_trans_del_inst(&trans, 0, TEST_IC_CONDITION1);
-
-    expect_any(__wrap_nfqueue_get_fd, nfqueue);
-    will_return(__wrap_nfqueue_get_fd, 5);
-    expect_any(__wrap_nfqueue_delete, *nfqueue);
-    expect_value(__wrap_nfqueue_delete, close_socket, true);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxut_bus_handle_events();
 
     amxd_trans_clean(&trans);
 
     fprintf(stdout, "delete instance, allocated memory should be freed\n");
-    expect_fw_delete_rule(r2, 1);
-    amxd_trans_select_pathf(&trans, "PacketInterception.Interception.1.Intercept");
+    amxd_trans_select_pathf(&trans, "PacketInterception.Interception.1.Intercept.");
     amxd_trans_del_inst(&trans, 0, TEST_IC_CONDITION2);
-
-    expect_any(__wrap_nfqueue_get_fd, nfqueue);
-    will_return(__wrap_nfqueue_get_fd, 5);
-    expect_any(__wrap_nfqueue_delete, *nfqueue);
-    expect_value(__wrap_nfqueue_delete, close_socket, true);
     assert_int_equal(amxd_trans_apply(&trans, dm), 0);
     amxut_bus_handle_events();
 

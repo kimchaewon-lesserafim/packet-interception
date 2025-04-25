@@ -68,9 +68,9 @@
 #include "netlink-utils/conntrack.h"
 
 int __wrap_nfqueue_new(nfqueue_t** nfqueue, uint16_t qnum, int8_t ip_version, bool conntrack_info);
-void __wrap_nfqueue_delete(nfqueue_t** nfqueue, bool close_socket);
+void __wrap_nfqueue_delete(nfqueue_t** nfqueue);
 int __wrap_nfqueue_get_fd(nfqueue_t* nfqueue);
-int __wrap_nfqueue_read(nfqueue_t* nfqueue, nfqueue_data_t* nfqdata, packet_data_t** packet);
+int __wrap_nfqueue_read(nfqueue_t* nfqueue);
 int __wrap_nfqueue_judge_packet(nfqueue_t* nfqueue, uint32_t pkt_id, uint32_t pkt_verdict);
 int __wrap_nfqueue_judge_packet_mark(nfqueue_t* nfqueue, uint32_t pkt_id, uint32_t pkt_verdict, uint32_t pkt_mark, uint32_t pkt_connmark);
 

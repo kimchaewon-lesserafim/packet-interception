@@ -62,12 +62,77 @@
 
 %define {
     select PacketInterception.CommunicationConfig {
-
-        /*
-        *  Comma seperated list of supported parsers for communication configs. 
+        /**
+        * UNIX domain socket communication configs
+        *
+        * @version 1.0
         */
-        %persistent %read-only csv_string SupportedParsers {
-            default "";
+        %persistent object Socket [] {
+            counted with SocketNumberOfEntries;
+            on action destroy call socket_config_instance_cleanup;
+
+            /**
+            * A non-volatile unique key used to reference this instance.
+            *
+            * @version 1.0
+            */
+            %persistent %unique %key string Alias {
+                on action validate call check_maximum_length 64;
+            }
+
+            /**
+            * Bool to enable/disable the Socket CommunicationConfig.
+            *
+            * @version 1.0
+            */
+            %persistent bool Enable {
+                default false;
+            }
+
+            /**
+            * The status of this socket communication config. Enumeration of:
+            *  - Disabled
+            *  - Enabled
+            *  - Error 
+            *
+            * @version 1.0
+            */
+            %read-only string Status {
+                on action validate call check_enum 
+                    [ "Disabled", "Enabled", "Error"];
+                default "Disabled";
+            }
+
+            /**
+            * URI where the socket is located
+            *
+            * @version 1.0
+            */
+            %persistent string URI;
+
+            /** 
+            * Bool to indicate if the connected process only wishes to receive the packets, not judge them.
+            *
+            * @version 1.0
+            */
+            %persistent bool Event {
+                default false;
+            }
+
+            /**
+            * Bool indicating if an application is connected to the socket.
+            *
+            * @version 1.0
+            */
+            %read-only bool Connected;
         }
     }
+}
+
+%populate {
+    on event "dm:object-changed" call socket_config_changed
+        filter 'path matches "PacketInterception\.CommunicationConfig\.Socket\.[0-9]+\.$"';
+
+    on event "dm:instance-added" call socket_config_added
+        filter 'path matches "PacketInterception\.CommunicationConfig\.Socket\.$"';
 }

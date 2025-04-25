@@ -72,6 +72,7 @@
 #include "condition/dm_condition.h"
 #include "interception/dm_interception.h"
 #include "packet-handler/dm_packet-handler.h"
+#include "comm-config/dm_socket-config.h"
 
 #include "mock.h"
 
@@ -126,6 +127,9 @@ void mock_init(void** state) {
     amxut_resolve_function("handler_stop", AMXO_FUNC(_handler_stop));
     amxut_resolve_function("handler_added", AMXO_FUNC(_handler_added));
     amxut_resolve_function("handler_changed", AMXO_FUNC(_handler_changed));
+
+    amxut_resolve_function("socket_config_added", AMXO_FUNC(_socket_config_added));
+    amxut_resolve_function("socket_config_changed", AMXO_FUNC(_socket_config_changed));
 
     amxut_resolve_function("packetinterception_start", AMXO_FUNC(_packetinterception_start));
     amxut_resolve_function("packetinterception_enabled_changed", AMXO_FUNC(_packetinterception_enabled_changed));

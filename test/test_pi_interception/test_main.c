@@ -73,7 +73,9 @@ int main(void) {
         cmocka_unit_test(test_interception_dm_create),
         cmocka_unit_test(test_interception_dm_enable),
         cmocka_unit_test(test_ic_condition_dm_create),
+        cmocka_unit_test(test_ic_comm_config_dm_create),
         cmocka_unit_test(test_ic_condition_dm_enable),
+        cmocka_unit_test(test_ic_comm_config_dm_delete),
         cmocka_unit_test(test_ic_condition_dm_delete),
         cmocka_unit_test(test_interception_dm_delete),
     };

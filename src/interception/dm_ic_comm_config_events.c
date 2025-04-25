@@ -88,7 +88,11 @@ static int ic_comm_config_init(UNUSED amxd_object_t* templ, amxd_object_t* insta
     }
 
     ic_comm->priority = amxd_object_get_value(uint64_t, instance, "Priority", NULL);
-    ic_comm->comm_config = comm_config_find(object_da_string(instance, "CommunicationConfig"));
+    ic_comm->comm_config = socket_config_find(object_da_string(instance, "CommunicationConfig"));
+    ic_comm->ic_cond = ic_cond;
+
+    ic_cond->flags = INTERCEPTION_MODIFIED;
+    ic_condition_implement_changes();
 
 exit:
     return 1;
@@ -102,7 +106,9 @@ int ic_comm_config_cleanup(UNUSED amxd_object_t* templ, amxd_object_t* instance,
     ic_comm = (ic_comm_config_t*) instance->priv;
     when_null(ic_comm, exit);
 
+    ic_comm->ic_cond->flags = INTERCEPTION_MODIFIED;
     ic_comm_config_delete(ic_comm);
+    ic_condition_implement_changes();
 
 exit:
     return 1;
@@ -148,8 +154,7 @@ void _ic_comm_config_changed(UNUSED const char* const sig_name,
     amxc_var_t* priority = NULL;
 
     // Status update should not trigger interception_config_implement_changes
-    amxc_var_delete(&status_var);
-    if(amxc_htable_is_empty(hparams)) {
+    if((status_var != NULL) && (amxc_htable_size(hparams) == 1)) {
         goto exit;
     }
 
@@ -161,7 +166,7 @@ void _ic_comm_config_changed(UNUSED const char* const sig_name,
 
     comm_config_name = GETP_CHAR(params, "CommunicationConfig.to");
     if(comm_config_name != NULL) {
-        ic_comm->comm_config = comm_config_find(comm_config_name);
+        ic_comm->comm_config = socket_config_find(comm_config_name);
     }
 
     priority = GETP_ARG(params, "Priority");
