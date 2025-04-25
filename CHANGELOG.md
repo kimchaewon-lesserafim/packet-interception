@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.17 - 2025-04-25(09:31:32 +0000)
+
+### Changes
+
+- [ServiceID][DeviceID] Perform Container side parsing
+
 ## Release v0.3.16 - 2025-04-08(15:39:36 +0000)
 
 ### Other

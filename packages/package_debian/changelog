@@ -1,3 +1,9 @@
+packet-interception (0.3.17) unstable; urgency=medium
+
+  * [ServiceID][DeviceID] Perform Container side parsing
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 25 Apr 2025 09:31:33 +0000
+
 packet-interception (0.3.16) unstable; urgency=medium
 
   * Potential memory leak on Packet interceptor
