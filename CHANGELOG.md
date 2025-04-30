@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.4.0 - 2025-04-30(08:35:14 +0000)
+
+### Other
+
+- [AppArmor][packet-interception] AppAmor profile should be created for packet-interception
+
 ## Release v0.3.17 - 2025-04-25(09:31:32 +0000)
 
 ### Changes
