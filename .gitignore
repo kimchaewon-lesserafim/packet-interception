@@ -1,4 +1,4 @@
 output/*
 **/run_test
 openwrt/
-**/*.firewall
+config/*.firewall
