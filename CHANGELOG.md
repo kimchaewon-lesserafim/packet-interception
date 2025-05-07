@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.4.1 - 2025-05-07(18:20:49 +0000)
+
+### Changes
+
+- [ServiceID][DeviceID] Perform Container side parsing
+- [PacketInterception] Change the default not offload mark
+
 ## Release v0.4.0 - 2025-04-30(08:35:14 +0000)
 
 ### Other
