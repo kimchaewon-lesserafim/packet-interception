@@ -144,10 +144,7 @@ void _ic_comm_config_changed(UNUSED const char* const sig_name,
     amxd_dm_t* dm = packetinterception_get_dm();
     amxd_object_t* objComm = amxd_dm_signal_get_object(dm, event_data);
     ic_comm_config_t* ic_comm = NULL;
-    amxc_var_t data;
-    amxc_var_init(&data);
-    amxc_var_copy(&data, event_data);
-    amxc_var_t* params = GET_ARG(&data, "parameters");
+    amxc_var_t* params = GET_ARG(event_data, "parameters");
     amxc_var_t* status_var = GET_ARG(params, "Status");
     const amxc_htable_t* hparams = amxc_var_constcast(amxc_htable_t, params);
     const char* comm_config_name = NULL;
@@ -175,6 +172,5 @@ void _ic_comm_config_changed(UNUSED const char* const sig_name,
     }
 
 exit:
-    amxc_var_clean(&data);
     return;
 }

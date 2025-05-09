@@ -165,9 +165,6 @@ void _ic_changed(UNUSED const char* const sig_name,
 
     // Status, BypassNumberOfEntries or InterceptNumberOfEntries update
     // should not trigger interception_config_implement_changes
-    amxc_var_take_it(status_var);
-    amxc_var_take_it(nrofbypass_var);
-    amxc_var_take_it(nrofintercept_var);
     amxc_var_delete(&status_var);
     amxc_var_delete(&nrofbypass_var);
     amxc_var_delete(&nrofintercept_var);
