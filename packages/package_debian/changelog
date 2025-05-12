@@ -1,3 +1,9 @@
+packet-interception (0.4.2) unstable; urgency=medium
+
+  * [packet-interception] Remove unnecessary variant copies
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 12 May 2025 13:25:17 +0000
+
 packet-interception (0.4.1) unstable; urgency=medium
 
   * [ServiceID][DeviceID] Perform Container side parsing
