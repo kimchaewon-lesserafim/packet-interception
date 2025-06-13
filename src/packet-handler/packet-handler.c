@@ -331,8 +331,10 @@ void packet_handler_packet_cb(UNUSED nfqueue_t* nfqueue, nfqueue_data_t* nfqdata
     }
 
     // NOTE: NFQUEUE timestamp is NOK. This should be fixed in the kernel
-    gettimeofday(&nfqdata->packet.timestamp, NULL);
-    memcpy(&info->timestamp, &nfqdata->packet.timestamp, sizeof(struct timeval));
+    gettimeofday(&info->timestamp, NULL);
+    nfqdata->packet.timestamp.tv_sec = info->timestamp.tv_sec;
+    nfqdata->packet.timestamp.tv_usec = info->timestamp.tv_usec;
+
     amxc_llist_append(&handler->packets_llist, &info->it);
     if(amxc_llist_size(&handler->packets_llist) == 1) {
         amxp_timer_start(handler->timer, handler->interval);
