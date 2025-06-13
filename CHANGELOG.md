@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.4.3 - 2025-06-13(13:19:08 +0000)
+
+### Changes
+
+- [PacketInterception] timestamp in wrong format
+
 ## Release v0.4.2 - 2025-05-12(13:25:16 +0000)
 
 ### Other
