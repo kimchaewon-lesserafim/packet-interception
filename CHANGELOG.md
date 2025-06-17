@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.5.0 - 2025-06-17(10:24:34 +0000)
+
+### Changes
+
+- Capture and parse DNS replies
+
 ## Release v0.4.3 - 2025-06-13(13:19:08 +0000)
 
 ### Changes
