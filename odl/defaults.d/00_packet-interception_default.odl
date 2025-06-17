@@ -106,8 +106,9 @@
                     instance add(Alias=DNS) {
                         parameter Enable = 1;
                         parameter Condition = DNS;
-                        parameter NumberOfPackets = 1;
+                        parameter NumberOfPackets = 2;
                         parameter PacketHandler = default_handler;
+                        parameter Direction = both;
                     }
 
                     instance add(Alias=HTTP) {
@@ -179,6 +180,14 @@
                     instance add(Alias=HTTP) {
                         parameter Enable = 1;
                         parameter Condition = HTTP;
+                        parameter NumberOfPackets = 1;
+                        parameter PacketHandler = default_handler;
+                        parameter Direction = reply;
+                    }
+
+                    instance add(Alias=DNS) {
+                        parameter Enable = 1;
+                        parameter Condition = DNS;
                         parameter NumberOfPackets = 1;
                         parameter PacketHandler = default_handler;
                         parameter Direction = reply;
