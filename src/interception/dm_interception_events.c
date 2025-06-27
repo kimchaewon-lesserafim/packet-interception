@@ -165,11 +165,7 @@ void _ic_changed(UNUSED const char* const sig_name,
 
     // Status, BypassNumberOfEntries or InterceptNumberOfEntries update
     // should not trigger interception_config_implement_changes
-    amxc_var_delete(&status_var);
-    amxc_var_delete(&nrofbypass_var);
-    amxc_var_delete(&nrofintercept_var);
-
-    if(amxc_htable_is_empty(hparams) == true) {
+    if(((status_var != NULL) || (nrofbypass_var != NULL) || (nrofintercept_var != NULL)) && (amxc_htable_size(hparams) == 1)) {
         goto exit;
     }
 

@@ -142,14 +142,9 @@ void _cond_changed(UNUSED const char* const sig_name,
     amxd_object_t* objCondition = amxd_dm_signal_get_object(dm, event_data);
     condition_t* condition = NULL;
     amxc_var_t* params = GET_ARG(event_data, "parameters");
-    const amxc_htable_t* hparams = amxc_var_constcast(amxc_htable_t, params);
 
     const char* param = NULL;
     int ipversion = 0;
-
-    if(amxc_htable_is_empty(hparams)) {
-        goto exit;
-    }
 
     SAH_TRACEZ_INFO(ME, "Received event: [%s]", sig_name);
 

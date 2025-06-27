@@ -170,9 +170,7 @@ void _ic_cond_changed(UNUSED const char* const sig_name,
     const char* direction = NULL;
 
     // Status or number of comm config update should not trigger interception_config_implement_changes
-    amxc_var_delete(&comm_config_var);
-    amxc_var_delete(&status_var);
-    if(amxc_htable_is_empty(hparams) == true) {
+    if(((status_var != NULL) || (comm_config_var != NULL)) && (amxc_htable_size(hparams) == 1)) {
         goto exit;
     }
 
