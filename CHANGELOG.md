@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.0 - 2025-06-27(08:41:05 +0000)
+
+### Changes
+
+- Crash of packet-interception
+
 ## Release v0.5.0 - 2025-06-17(10:24:34 +0000)
 
 ### Changes

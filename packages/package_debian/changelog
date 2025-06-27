@@ -1,3 +1,9 @@
+packet-interception (0.6.0) unstable; urgency=medium
+
+  * Crash of packet-interception
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 27 Jun 2025 08:41:05 +0000
+
 packet-interception (0.5.0) unstable; urgency=medium
 
   * Capture and parse DNS replies
