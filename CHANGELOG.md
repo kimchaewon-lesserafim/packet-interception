@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.7.0 - 2025-07-01(11:18:26 +0000)
+
+### Other
+
+- [Peafowl] Implementation of multi-packet tls handshake for QUIC
+
 ## Release v0.6.0 - 2025-06-27(08:41:05 +0000)
 
 ### Changes

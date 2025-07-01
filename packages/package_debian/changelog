@@ -1,3 +1,9 @@
+packet-interception (0.7.0) unstable; urgency=medium
+
+  * [Peafowl] Implementation of multi-packet tls handshake for QUIC
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 01 Jul 2025 11:18:26 +0000
+
 packet-interception (0.6.0) unstable; urgency=medium
 
   * Crash of packet-interception
