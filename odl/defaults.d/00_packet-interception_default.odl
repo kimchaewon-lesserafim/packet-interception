@@ -130,8 +130,9 @@
                     instance add(Alias=QUIC) {
                         parameter Enable = 1;
                         parameter Condition = QUIC;
-                        parameter NumberOfPackets = 1;
+                        parameter NumberOfPackets = 6;
                         parameter PacketHandler = default_handler;
+                        parameter Direction = both;
                     }
                 }
             }
