@@ -1,3 +1,9 @@
+packet-interception (0.7.1) unstable; urgency=medium
+
+  * Collect and transmit DHCP Discovery options alongside other BDD fingerprints
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 14 Jul 2025 07:50:48 +0000
+
 packet-interception (0.7.0) unstable; urgency=medium
 
   * [Peafowl] Implementation of multi-packet tls handshake for QUIC
