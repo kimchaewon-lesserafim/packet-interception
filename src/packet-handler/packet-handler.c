@@ -175,25 +175,26 @@ exit:
     return ret;
 }
 
-static uint32_t packet_handler_determine_mark(uint32_t packet_mark, uint32_t verdict_mark, uint32_t verdict_mask) {
-    uint32_t mark = packet_mark;
-
-    if(verdict_mask != 0) {
-        mark = (packet_mark & ~verdict_mask) + (verdict_mark & verdict_mask);
-    }
-
-    return mark;
-}
-
 static bool packet_handler_judge_packet(nfqueue_t* nfqueue, const packet_info_t* info, const packet_verdict_t* verdict, UNUSED uint32_t nr_of_packets) {
     uint32_t mark = 0;
     uint32_t connmark = 0;
-    uint32_t pkt_verdict = verdict->verdict;
+    uint32_t pkt_verdict = 0;
     bool ret = false;
 
-    mark = packet_handler_determine_mark(info->mark, verdict->mark, verdict->mark_mask);
-    connmark = packet_handler_determine_mark(info->connmark, verdict->connmark, verdict->connmark_mask);
+    when_null(info, exit);
+    when_null(verdict, exit);
 
+    mark = info->mark;
+    if(verdict->mark_mask != 0) {
+        mark = (info->mark & ~verdict->mark_mask) + (verdict->mark & verdict->mark_mask);
+    }
+
+    connmark = info->connmark;
+    if(verdict->connmark_mask != 0) {
+        connmark = (info->connmark & ~verdict->connmark_mask) + (verdict->connmark & verdict->connmark_mask);
+    }
+
+    pkt_verdict = verdict->verdict;
     if(pkt_verdict == NF_DROP) {
         if((info->tcp_state != TCP_CONNTRACK_NONE) && (info->tcp_state != TCP_CONNTRACK_SYN_SENT)) {
             // Let the packet pass, it will be catched by the tcp-reset iptables rule using connmark.
@@ -210,6 +211,7 @@ static bool packet_handler_judge_packet(nfqueue_t* nfqueue, const packet_info_t*
 
     ret = nfqueue_judge_packet_mark(nfqueue, info->packetid, pkt_verdict, mark, connmark);
 
+exit:
     return ret;
 }
 
