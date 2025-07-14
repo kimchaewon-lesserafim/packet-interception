@@ -85,6 +85,12 @@
                 parameter DestPort = 443;
             }
 
+            instance add(Alias=DHCP) {
+                parameter Protocol = UDP;
+                parameter SourcePort = 68;
+                parameter DestPort = 67;
+            }
+
             instance add(Alias=local_traffic) {
                 parameter IPVersion = 4;
                 parameter SourceIP = "127.0.0.1";
@@ -134,6 +140,15 @@
                         parameter PacketHandler = default_handler;
                         parameter Direction = both;
                     }
+
+                    instance add(Alias=DHCP) {
+                        parameter Enable = 1;
+                        parameter Condition = DHCP;
+                        parameter NumberOfPackets = 0;
+                        parameter PacketHandler = default_handler;
+                        parameter Direction = original;
+                    }
+
                 }
             }
 
@@ -162,6 +177,15 @@
                         parameter NumberOfPackets = 3;
                         parameter PacketHandler = default_handler;
                     }
+
+                    instance add(Alias=DHCP) {
+                        parameter Enable = 1;
+                        parameter Condition = DHCP;
+                        parameter NumberOfPackets = 0;
+                        parameter PacketHandler = default_handler;
+                        parameter Direction = original;
+                    }
+
                 }
             }
 
