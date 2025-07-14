@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.8.0 - 2025-07-14(11:06:07 +0000)
+
+### Changes
+
+- [SOP] Upstep ServiceID to latest versions
+
 ## Release v0.7.1 - 2025-07-14(07:50:47 +0000)
 
 ### Other

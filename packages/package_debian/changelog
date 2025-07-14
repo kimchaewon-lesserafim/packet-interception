@@ -1,3 +1,9 @@
+packet-interception (0.8.0) unstable; urgency=medium
+
+  * [SOP] Upstep ServiceID to latest versions
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 14 Jul 2025 11:06:07 +0000
+
 packet-interception (0.7.1) unstable; urgency=medium
 
   * Collect and transmit DHCP Discovery options alongside other BDD fingerprints
